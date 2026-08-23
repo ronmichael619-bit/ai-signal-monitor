@@ -2,6 +2,12 @@
 # Settings -> Secrets and variables -> Actions, and are injected as
 # environment variables at run time.
 .env
+# The database is carried between runs as a GitHub Release asset, never
+# committed: git stores a full copy of a binary on every commit, and this file
+# grows ~1.6 MB a day.
+data/*.db
+data/run.log
+data/cache/
 data/run.lock
 data/heartbeat.json
 data/*.db-wal

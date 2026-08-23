@@ -1,0 +1,85 @@
+# Runs on GitHub's servers. Nothing here depends on your computer being on.
+#
+# Persistence note: the database is carried between runs as a Release asset,
+# NOT committed to the repository. Git stores a full copy of a binary on every
+# commit, and this file grows ~1.6 MB a day -- committing it daily would push
+# the repository past a gigabyte within a couple of months. A release asset is
+# overwritten in place, so history stays flat and the code repo stays small.
+
+name: daily-signal-run
+
+on:
+  schedule:
+    # 19:00 UTC = 22:00 Israel time during IDT, after the US close.
+    # GitHub cron drifts an hour in winter; use "0 20 * * *" for IST.
+    - cron: "0 19 * * *"
+  workflow_dispatch: {}      # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write            # needed to update the release asset
+
+concurrency:
+  group: daily-signal-run
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        # The maths must hold even when a scraper has rotted.
+        run: python -m pytest tests/ -q
+
+      - name: Restore the database from the previous run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data
+          # First ever run has no release yet; starting empty is correct.
+          if gh release download monitor-db --pattern monitor.db --dir data --clobber 2>/dev/null; then
+            echo "restored $(du -h data/monitor.db | cut -f1) of history"
+          else
+            echo "no previous database found -- starting fresh"
+          fi
+
+      - name: Collect, derive, evaluate, notify
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+          SILICONDATA_API_KEY: ${{ secrets.SILICONDATA_API_KEY }}
+        # run.py exits 0 on partial collector failure by design, so one dead
+        # page neither fails the workflow nor suppresses the daily mail.
+        run: python run.py
+
+      - name: Compact and store the database
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -c "import sqlite3; c=sqlite3.connect('data/monitor.db'); c.execute('VACUUM'); c.close()"
+          gh release view monitor-db >/dev/null 2>&1 || \
+            gh release create monitor-db --title "database" \
+              --notes "Carries collection history between runs. Overwritten daily."
+          gh release upload monitor-db data/monitor.db --clobber
+          echo "stored $(du -h data/monitor.db | cut -f1)"
+
+      - name: Publish the dashboard
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-${{ github.run_number }}
+          path: output/
+          retention-days: 30

@@ -1,0 +1,124 @@
+# Source configuration. Verdicts and confidence come from docs/FEASIBILITY.md,
+# which was written from live probes before any of this was built.
+
+gpu:
+  # Canonical SKU key -> substring tokens used to classify a provider's label.
+  skus:
+    h100: ["H100"]
+    h200: ["H200"]
+    b200: ["B200"]
+    b300: ["B300"]
+    gb200: ["GB200"]
+    gb300: ["GB300"]
+    a100: ["A100"]
+
+  providers:
+    vast:
+      enabled: true
+      tier: neocloud
+      # Vast matches gpu_name exactly, so it needs its own SKU spellings.
+      names:
+        h100: ["H100 SXM", "H100 NVL", "H100 PCIE"]
+        h200: ["H200", "H200 NVL"]
+        b200: ["B200"]
+        a100: ["A100 SXM4", "A100 PCIE", "A100X"]
+      max_results: 500
+      # The only true availability count in the system.
+      provides_availability: true
+
+    together:
+      enabled: true
+      tier: neocloud
+      # The highest-value source: a full commitment term structure per SKU.
+      # Its page carries three price tables; the collector must anchor on the
+      # commitment table's headers or it will read the wrong market.
+      provides_commitment_curve: true
+
+    coreweave:
+      enabled: true
+      tier: neocloud
+      # Publishes On-Demand and Spot on the same row; prices are per 8-GPU
+      # instance and must be divided by the GPU count.
+      provides_spot: true
+
+    nebius:
+      enabled: true
+      tier: neocloud
+      # Columns are Preemptible and On-demand -- NOT reserved. Mislabelling
+      # these would invert the spread signal.
+      provides_preemptible: true
+
+    crusoe:
+      enabled: true
+      tier: neocloud
+
+    runpod:
+      enabled: true
+      tier: neocloud
+
+    lambda:
+      enabled: true
+      tier: neocloud
+      # Most fragile extraction in the set (row-proximity regex).
+
+    aws:
+      enabled: true
+      tier: hyperscaler
+
+    azure:
+      enabled: true
+      tier: hyperscaler
+      # Publishes both Spot and on-demand keylessly -- the hyperscaler leg of
+      # the availability composite.
+      provides_spot: true
+
+    # Dropped: IREN Cloud names SKUs but publishes no prices (sales-led).
+    # See docs/FEASIBILITY.md A.8.
+
+openrouter:
+  enabled: true
+  models_url: "https://openrouter.ai/api/v1/models"
+  # Undocumented frontend endpoint. Fails soft; prices still land without it.
+  rankings_url: "https://openrouter.ai/api/frontend/v1/rankings/models"
+  apps_url: "https://openrouter.ai/api/frontend/v1/rankings/apps"
+  # Only the most recent completed day is a full model panel; other dates in
+  # the payload are model launch rows, not daily totals. Keep a day only if it
+  # meets both bars.
+  min_panel_models: 50
+  min_panel_ratio: 0.5
+  openweight_prefixes:
+    - "meta-llama/"
+    - "qwen/"
+    - "deepseek/"
+    - "mistralai/"
+    - "z-ai/"
+    - "google/gemma"
+    - "nvidia/"
+    - "microsoft/phi"
+    - "inclusionai/"
+    - "moonshotai/"
+
+market:
+  enabled: true
+  # Context, not signal.
+  neocloud: [CRWV, IREN, NBIS, APLD, WULF, CLSK, CIFR, NUAI, GRRR, DGXX, CORZ]
+  # Short-cycle order books crack before narrative does.
+  physical: [VRT, ETN, GEV, MOD, FIX, IESC, CLS, FN, APH]
+  reference: [NVDA, SMCI, TSM, MU]
+  # Thin names: single-day moves are noisy, so the basket aggregates by median.
+  thin: [GRRR, IESC]
+
+silicondata:
+  # Dormant until SILICONDATA_API_KEY is set. The only source with real history
+  # (from 2024-09-01) and the only forward curve anywhere -- see FEASIBILITY A.9.
+  enabled: true
+  base_url: "https://api.silicondata.com"
+  indices:
+    gpu_index_neo: { path: "/api/gpu-index/index", index_version: "neo" }
+    gpu_index_hs: { path: "/api/gpu-index/index", index_version: "hs" }
+  forward_curve:
+    enabled: true
+    path: "/api/gpu-forward/list"
+  # Documented convention: a negative value means "not yet generated".
+  # It must never be stored as a price.
+  null_sentinel_below: 0

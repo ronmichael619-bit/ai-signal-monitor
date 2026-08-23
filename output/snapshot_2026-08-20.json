@@ -1,0 +1,181 @@
+{
+  "as_of": "2026-08-20",
+  "generated_at": "2026-08-20T10:29:57",
+  "state": {
+    "date": "2026-08-20",
+    "candidate": "UNDETERMINED",
+    "confirmed": null,
+    "days_in_state": 4,
+    "confidence": 0.0,
+    "axes": "{\"availability\": {\"date\": \"2026-08-20\", \"direction\": \"up\", \"reason\": \"INSUFFICIENT_HISTORY\", \"usable\": false, \"value\": 71.42857142857143}, \"price\": {\"direction\": \"flat\", \"latest\": 3.99, \"latest_date\": \"2026-08-20\", \"n_history\": 7, \"pct_change\": 0.0, \"prior\": 3.99, \"provisional\": true, \"reason\": \"INSUFFICIENT_HISTORY\", \"usable\": false, \"z\": null}, \"tokens\": {\"date\": \"2026-08-20\", \"direction\": \"up\", \"reason\": \"INSUFFICIENT_HISTORY\", \"usable\": false, \"value\": 2279031887045.0}}",
+    "computed_at": "2026-08-20T07:29:57+00:00"
+  },
+  "signals": [
+    {
+      "signal_key": "availability_index.a100",
+      "value": 39.795918367346935,
+      "tag": "proxy",
+      "history_sufficient": false,
+      "direction": "down",
+      "note": "composite: one true count plus spot-revealed scarcity; not fully independent of the price axis"
+    },
+    {
+      "signal_key": "availability_index.b200",
+      "value": 50.0,
+      "tag": "proxy",
+      "history_sufficient": false,
+      "direction": "up",
+      "note": "composite: one true count plus spot-revealed scarcity; not fully independent of the price axis"
+    },
+    {
+      "signal_key": "availability_index.b300",
+      "value": 50.0,
+      "tag": "proxy",
+      "history_sufficient": false,
+      "direction": "flat",
+      "note": "composite: one true count plus spot-revealed scarcity; not fully independent of the price axis"
+    },
+    {
+      "signal_key": "availability_index.gb200",
+      "value": null,
+      "tag": "proxy",
+      "history_sufficient": false,
+      "direction": "unknown",
+      "note": "no availability input reported for this SKU"
+    },
+    {
+      "signal_key": "availability_index.gb300",
+      "value": null,
+      "tag": "proxy",
+      "history_sufficient": false,
+      "direction": "unknown",
+      "note": "no availability input reported for this SKU"
+    },
+    {
+      "signal_key": "availability_index.h100",
+      "value": 71.42857142857143,
+      "tag": "proxy",
+      "history_sufficient": false,
+      "direction": "up",
+      "note": "composite: one true count plus spot-revealed scarcity; not fully independent of the price axis"
+    },
+    {
+      "signal_key": "availability_index.h200",
+      "value": 50.0,
+      "tag": "proxy",
+      "history_sufficient": false,
+      "direction": "up",
+      "note": "composite: one true count plus spot-revealed scarcity; not fully independent of the price axis"
+    },
+    {
+      "signal_key": "basket_relative",
+      "value": -7.897727021296355,
+      "tag": "estimate",
+      "history_sufficient": true,
+      "direction": "down",
+      "note": "physical layer minus NVDA; negative means the build-out suppliers are lagging the chip narrative"
+    },
+    {
+      "signal_key": "implied_token_revenue",
+      "value": 6093032.913952994,
+      "tag": "estimate",
+      "history_sufficient": false,
+      "direction": "up",
+      "note": "list price times served volume; a floor on real spend, since enterprise contracts are not visible here"
+    },
+    {
+      "signal_key": "residual_gap",
+      "value": null,
+      "tag": "manual",
+      "history_sufficient": false,
+      "direction": "unknown",
+      "note": "no residual observation newer than 120 days -- add one to config/residual_observations.yaml"
+    },
+    {
+      "signal_key": "spread_newgen_vs_oldgen.b200_over_h100",
+      "value": 2.0369935254803675,
+      "tag": "estimate",
+      "history_sufficient": false,
+      "direction": "up",
+      "note": "B200 priced against H100; old-generation decay alone is not informative"
+    },
+    {
+      "signal_key": "spread_newgen_vs_oldgen.b300_over_h200",
+      "value": 1.7444444444444445,
+      "tag": "estimate",
+      "history_sufficient": false,
+      "direction": "flat",
+      "note": "B300 priced against H200; old-generation decay alone is not informative"
+    },
+    {
+      "signal_key": "spread_spot_vs_reserved.a100",
+      "value": null,
+      "tag": "estimate",
+      "history_sufficient": false,
+      "direction": "unknown",
+      "note": "needs both an on-demand and a 91-180 day committed price from Together"
+    },
+    {
+      "signal_key": "spread_spot_vs_reserved.b200",
+      "value": 1.2061855670103092,
+      "tag": "estimate",
+      "history_sufficient": false,
+      "direction": "flat",
+      "note": "on-demand divided by 91-180 day commitment; above 1 means immediacy costs more"
+    },
+    {
+      "signal_key": "spread_spot_vs_reserved.b300",
+      "value": null,
+      "tag": "estimate",
+      "history_sufficient": false,
+      "direction": "unknown",
+      "note": "needs both an on-demand and a 91-180 day committed price from Together"
+    },
+    {
+      "signal_key": "spread_spot_vs_reserved.gb200",
+      "value": null,
+      "tag": "estimate",
+      "history_sufficient": false,
+      "direction": "unknown",
+      "note": "needs both an on-demand and a 91-180 day committed price from Together"
+    },
+    {
+      "signal_key": "spread_spot_vs_reserved.gb300",
+      "value": null,
+      "tag": "estimate",
+      "history_sufficient": false,
+      "direction": "unknown",
+      "note": "needs both an on-demand and a 91-180 day committed price from Together"
+    },
+    {
+      "signal_key": "spread_spot_vs_reserved.h100",
+      "value": 1.2507836990595613,
+      "tag": "estimate",
+      "history_sufficient": false,
+      "direction": "flat",
+      "note": "on-demand divided by 91-180 day commitment; above 1 means immediacy costs more"
+    },
+    {
+      "signal_key": "spread_spot_vs_reserved.h200",
+      "value": 1.5012531328320802,
+      "tag": "estimate",
+      "history_sufficient": false,
+      "direction": "flat",
+      "note": "on-demand divided by 91-180 day commitment; above 1 means immediacy costs more"
+    },
+    {
+      "signal_key": "token_volume_normalized",
+      "value": 2279031887045.0,
+      "tag": "fact",
+      "history_sufficient": false,
+      "direction": "up",
+      "note": "a single model drives most of this change -- read as a mix shift, not demand"
+    }
+  ],
+  "collectors": {
+    "gpu_prices": "ok",
+    "market": "ok",
+    "openrouter": "ok",
+    "silicondata": "skipped"
+  }
+}

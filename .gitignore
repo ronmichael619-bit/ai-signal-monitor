@@ -1,0 +1,15 @@
+# Secrets never enter the repository. On GitHub they live in
+# Settings -> Secrets and variables -> Actions, and are injected as
+# environment variables at run time.
+.env
+data/run.lock
+data/heartbeat.json
+data/*.db-wal
+data/*.db-shm
+
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# The outbox is a local fallback for when no channel is configured.
+output/outbox/

@@ -1,0 +1,45 @@
+# Secondary-market hardware prices — HAND ENTERED.
+#
+# Why this is a file and not a collector: eBay is closed to us in both
+# directions. Its robots.txt disallows /sch/ (the path that serves completed
+# and sold listings), and the Marketplace Insights API — the only official
+# route to sold data — is a Limited Release restricted to approved partners.
+# See docs/FEASIBILITY.md section C.
+#
+# Rather than substitute a weaker proxy and let it read as a live feed, the
+# variable stays visible and honest: entries here are tagged `manual`, and an
+# empty list renders as an explicit gap on the dashboard.
+#
+# Add an entry whenever you see a credible quote — a broker list, an auction
+# result, a resale price in a filing. Anything older than
+# signals.residual_gap.max_age_days (default 120) expires and the signal
+# returns to a gap, because stale residual data is worse than none.
+#
+# Fields:
+#   sku                which chip (h100, h200, b200, ...)
+#   form               sxm | pcie | hgx_board | full_system
+#   price_usd          observed price for ONE GPU (divide a board price by 8)
+#   original_cost_usd  approximate new cost of the same unit
+#   age_years          age of the unit at the time of the quote
+#   source             URL or document reference — required, this is provenance
+#   quote              the wording you saw, verbatim where possible
+#   as_of              date of the observation (YYYY-MM-DD)
+
+observations: []
+
+# Worked example, kept commented so it never enters the calculation:
+#
+# observations:
+#   - sku: h100
+#     form: sxm
+#     price_usd: 21000
+#     original_cost_usd: 30000
+#     age_years: 2.0
+#     source: "https://example-broker.invalid/listing/123"
+#     quote: "H100 SXM 80GB, 2 years in service, $21,000 each, qty 64"
+#     as_of: 2026-08-01
+#
+# With a six-year straight line, a two-year-old $30,000 card is worth
+# $20,000 on book. A $21,000 quote gives residual_gap = 1.05, i.e. resale is
+# slightly ahead of book. Below 1.0 is the reading that matters: it says the
+# depreciation schedule these balance sheets rely on is too slow.

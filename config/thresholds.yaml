@@ -1,0 +1,110 @@
+# Every threshold lives here, with the reasoning, so tuning never touches code.
+#
+# SPEC rule: thresholds are percentile- or z-score-based on each metric's OWN
+# rolling history. There are no absolute price levels in this file, because a
+# level that is extreme for H100 is unremarkable for B200, and what counted as
+# extreme in 2025 does not in 2026.
+
+history:
+  # SPEC: suppress rolling-statistic signals until the metric has enough of its
+  # own history. Free sources have no backfill, so this is roughly two months
+  # of daily runs from a cold start. Lowering it buys speed at the cost of
+  # firing on noise -- the whole point of the gate.
+  min_observations: 60
+  # Window the percentiles and z-scores are computed over once the gate opens.
+  rolling_window_days: 90
+  # A metric with no reading for longer than this is stale, not current.
+  staleness_days: 4
+
+axes:
+  # An axis direction only counts as a move if it clears this z-score against
+  # the metric's own recent distribution. Below it, the axis reads "flat",
+  # which is what keeps the state machine from reacting to daily noise.
+  z_move: 1.0
+  # Fallback while history is short: percent change over the lookback. Used
+  # only for the direction shown on the dashboard, never for a confirmed state.
+  fallback_pct_move: 5.0
+  lookback_days: 7
+
+  price:
+    # Which signal drives the price axis. The neocloud on-demand median is the
+    # rate an inference operator actually pays, so it leads the others.
+    primary: "price.h100.neocloud_median"
+  availability:
+    # Weighting for the composite. The Vast.ai listing count is the only input
+    # that is a true count rather than a price, so it carries the most weight;
+    # the spot ratios are scarcity revealed through price and are therefore
+    # partially correlated with the price axis (see docs/FEASIBILITY.md 0.1).
+    weights:
+      listings_vast: 0.50
+      spot_ratio_azure: 0.20
+      spot_ratio_coreweave: 0.20
+      preemptible_ratio_nebius: 0.10
+  tokens:
+    primary: "tokens.volume_total"
+
+state_machine:
+  # SPEC: a state must persist before it is actionable. Three days survives a
+  # weekend price glitch or a one-day scrape failure without losing a real turn.
+  confirm_days: 3
+  # Below this many usable axes the state is UNDETERMINED. The SPEC is explicit
+  # that two axes are not enough to separate demand from supply.
+  min_axes: 3
+
+signals:
+  spread_spot_vs_reserved:
+    # Widening means the market is paying up for immediacy: tightening demand.
+    # Alert only in the tail of the metric's own distribution.
+    alert_percentile_high: 90
+    alert_percentile_low: 10
+  spread_newgen_vs_oldgen:
+    # Old-generation decay is the base case and carries no information. Only
+    # new-generation weakness is a signal, so the low tail is what matters.
+    alert_percentile_low: 10
+  availability_index:
+    alert_percentile_high: 90
+    alert_percentile_low: 10
+  token_volume_normalized:
+    alert_percentile_low: 10
+    # If a single model or app accounts for more than this share of the day's
+    # change, the move is a mix shift and is flagged rather than read as demand.
+    # Measured: one app on OpenRouter runs ~1.5T tokens/day, so this is a live
+    # risk, not a hypothetical.
+    mix_shift_share: 0.40
+  implied_token_revenue:
+    # Volume rising while implied revenue falls is margin compression under
+    # strong demand -- easy to miss, so it gets its own threshold.
+    divergence_pct: 10.0
+  residual_gap:
+    # Manual entries only (eBay is closed to us -- see docs/FEASIBILITY.md C).
+    # Stale manual data is worse than none, so it expires.
+    max_age_days: 120
+  basket_relative:
+    window_days: 20
+    alert_percentile_low: 10
+
+alerts:
+  # SPEC: be conservative. A system that cries wolf gets ignored.
+  digest:
+    enabled: true          # daily, always, even when nothing moved
+    # picture = demand / supply / usage / efficiency, one line each, then
+    #           what the combination means. This is the daily mail.
+    # brief   = a one-line verdict and what to do about it.
+    # full    = every signal and collector (the dashboard already carries this).
+    style: picture
+    # In brief mode, show at most this many numbers, and only ones that moved.
+    max_numbers: 4
+    # A daily move smaller than this is not worth a line in the mail.
+    min_move_pct: 2.0
+  urgent:
+    enabled: true
+    # Only a confirmed state transition, or a threshold crossing held this long.
+    min_hold_days: 3
+    # Never more than this many urgent mails per week, regardless of triggers.
+    max_per_week: 3
+    # States worth waking up for. SUPPLY_WAVE and TRAINING_SPIKE are
+    # informational and ride the daily digest instead.
+    states:
+      - DEMAND_CRACK
+      - DEMAND_TIGHTENING
+      - MARGIN_COMPRESSION

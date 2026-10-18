@@ -59,8 +59,25 @@ class TestLock:
         fresh = (datetime.now(timezone.utc) - timedelta(minutes=2)).isoformat()
         guard.LOCK_PATH.write_text(json.dumps({"pid": 4242, "started_at": fresh}),
                                    encoding="utf-8")
-        guard.claim_lock(max_age_minutes=40)
+        assert guard.claim_lock(max_age_minutes=40) is False, "a live recent run wins"
         assert killed == []
+        assert json.loads(guard.LOCK_PATH.read_text(encoding="utf-8"))["pid"] == 4242
+
+    def test_standing_down_never_removes_the_other_runs_lock(self, paths, monkeypatch):
+        monkeypatch.setattr(guard, "_process_alive", lambda pid: True)
+        fresh = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+        guard.LOCK_PATH.write_text(json.dumps({"pid": 4242, "started_at": fresh}),
+                                   encoding="utf-8")
+        assert guard.claim_lock() is False
+        guard.release_lock()
+        assert guard.LOCK_PATH.exists()
+
+    def test_two_claims_in_one_process_cannot_both_win(self, paths, monkeypatch):
+        """The second trigger of the same second must find the lock taken."""
+        assert guard.claim_lock() is True
+        monkeypatch.setattr(guard.os, "getpid", lambda: 31337)
+        monkeypatch.setattr(guard, "_process_alive", lambda pid: True)
+        assert guard.claim_lock() is False
 
     def test_a_corrupt_lock_does_not_stop_the_run(self, paths):
         guard.LOCK_PATH.write_text("not json at all", encoding="utf-8")

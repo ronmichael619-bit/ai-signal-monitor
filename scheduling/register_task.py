@@ -42,7 +42,9 @@ XML = """<?xml version="1.0" encoding="UTF-16"?>
 
          Extra runs are free. A same-day rerun writes zero new rows (raw rows
          are keyed on source+metric+timestamp and ignored on conflict), and a
-         full cycle takes about four seconds. -->
+         full cycle takes about a minute; a run within
+         collect.min_interval_minutes of the last one exits at once, and a run
+         that finds another one live stands down (monitor/guard.py). -->
 
     <!-- 1. The intended time, after the US close. -->
     <CalendarTrigger>

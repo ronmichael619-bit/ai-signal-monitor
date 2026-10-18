@@ -138,8 +138,16 @@ python run.py --collect-only     # stop after collection
 python run.py --no-collect       # recompute and re-render from stored data
 python run.py --no-email         # everything except sending
 python run.py --as-of 2026-08-01 # recompute an earlier date
-make test                        # 56 tests, no network
+python run.py --rebuild          # re-derive every stored day from raw, oldest first
+python run.py --force            # run even if a collection finished minutes ago
+make test                        # offline test suite, no network
 ```
+
+`--rebuild` is what to run after a parser fix or a relabelling of raw rows
+(for example `scripts/fix_together_column_shift.py`): a full normalisation, then
+signals, states and quality day by day. Every read in the signal layer is
+bounded by the day being computed, so a rebuilt day never sees its future. On
+the current database it takes about a minute.
 
 Re-running for the same date is a no-op: raw rows are keyed on
 `(source, metric_key, ts)` and ignored on conflict, and everything downstream
@@ -162,10 +170,11 @@ history afterwards.
 | Signal | Reads |
 | --- | --- |
 | `spread_spot_vs_reserved` | On-demand ÷ 91–180 day commitment (Together's published curve). Widening = paying up for immediacy. |
-| `spread_newgen_vs_oldgen` | B200 ÷ H100. Old-generation decay is the base case; new-generation weakness is the signal. |
+| `spread_newgen_vs_oldgen` | B200 ÷ H100, as the median of per-provider ratios over providers quoting both. Old-generation decay is the base case; new-generation weakness is the signal. |
 | `availability_index` | Composite scarcity, 0 = abundant, 100 = scarce. See below. |
-| `token_volume_normalized` | Served completion tokens, with a mix-shift flag. |
+| `token_volume_normalized` | Served completion tokens, one-day spikes quarantined, with a mix-shift flag. |
 | `implied_token_revenue` | Volume × price. Volume up while this falls = margin compression. |
+| `token_price_weighted` | Implied revenue ÷ the volume it covers: what a served output token actually cost. |
 | `residual_gap` | Resale vs six-year straight line. Manual entry only. |
 | `basket_relative` | Physical-layer basket − NVDA, 20 sessions. |
 
@@ -188,6 +197,24 @@ Five inputs, spanning consumer marketplace through hyperscaler:
 The count carries the most weight because it is the only input that is not a
 price — see the caveat in `docs/LIMITATIONS.md`.
 
+A component that has not moved in `axes.availability.info_window_days` (30) is
+**left out**, not averaged in. A series that never changes sits at its own 50th
+percentile forever; for the first two months the Azure and CoreWeave spot
+ratios did exactly that and held 40% of the H100 index at 50. Dormant
+components are listed on the card. The Vast input switches from offers to GPUs
+(`availability.{sku}.vast.gpus`) once the GPU count has 60 days of its own,
+and Vast readings carry their real timestamp, so the daily value is the median
+of every run that day rather than whichever hour the machine woke at.
+
+### How the price axis is measured
+
+Not a cross-provider median. That moved 11% on 2026-09-23 because one scraper
+broke, and again when Crusoe started listing a chip the others already had.
+The axis is a **chain-linked index** over the neocloud tier
+(`signals.chained_index`): each day is linked to the previous one through the
+providers quoted on both, and moves by the mean of their log price changes. A
+provider leaving or joining changes who is averaged, never the level.
+
 ## The state machine
 
 | Price | Instances available | Tokens | State |
@@ -197,15 +224,48 @@ price — see the caveat in `docs/LIMITATIONS.md`.
 | ↓ | ↑ | ↑ | `SUPPLY_WAVE` |
 | ↓ | ↑ | ↓ | `DEMAND_CRACK` |
 | ↓ | ↓ | ↑ | `MARGIN_COMPRESSION` |
+| any other combination, all axes readable | | | `NO_PATTERN` |
 
 Note the sign convention: the table counts *instances available*, while
 `availability_index` measures *scarcity*, which is its inverse. The code is
 written in scarcity terms.
 
 Rules: a state must hold **3 consecutive days** before it is confirmed and
-alertable. If any axis is missing, stale, or short of history, the state is
-`UNDETERMINED` — two axes cannot separate falling demand from arriving supply.
-Every transition is logged with the values that caused it.
+alertable; one day with no evaluation at all (machine off) is skipped over, a
+longer hole resets the streak. If any axis is missing, stale, or short of
+history, the state is `UNDETERMINED` — two axes cannot separate falling demand
+from arriving supply. If all three are readable but match none of the five
+rows, it is `NO_PATTERN`: nothing to conclude, and nothing missing. Neither ever
+confirms or alerts. Every transition is logged with the values that caused it.
+
+**Mix shift.** The token axis is disabled for a day when one model accounts for
+at least `mix_shift_share` of the *gross* change over the lookback (the sum of
+absolute per-model changes) **and** the platform would read a different
+direction without that model. The first version divided by the *net* change,
+which is near zero on a quiet day, and disabled the axis on 56 of 64 days.
+
+## Data quality
+
+`monitor/quality.py` runs after the state machine and writes `quality_issues`,
+which the dashboard shows under "בריאות הנתונים" and the mail puts in its first
+lines when anything is an error:
+
+- **A silent provider.** No price for `quality.provider_error_days` (2) days is
+  an error that names the provider. Nebius was silent for four weeks as
+  "gpu_prices: partial, 1 of 57 failed".
+- **A page that changed shape.** Each scraped page leaves a `layout.{provider}`
+  fingerprint (its header row, or the set of keys it produced). A change is an
+  error even if every number still parses — the failure mode that let a new
+  Together column shift every price one term to the left for six weeks.
+- **Invariants:** spot or preemptible above on-demand; a commitment curve that
+  rises with term; a new generation renting below the old at one provider; a
+  thin OpenRouter panel; a quarantined token day.
+- **Stale cells** in the price table are greyed with the date of their last
+  reading, never shown as current.
+
+Every scraped page is also kept, gzipped, in `data/pages/YYYY-MM-DD/` for
+`gpu.pages_keep_days` (120), so a parser fix can be re-applied to history
+instead of only relabelled.
 
 ## Warm-up: why it says INSUFFICIENT_HISTORY
 
@@ -219,15 +279,24 @@ carry real history and `basket_relative` works immediately.
 
 ## Scheduling
 
-The daily run lives in GitHub Actions (`.github/workflows/daily.yml`), at 19:00
-UTC — 22:00 Israel time, after the US close. The SQLite file is committed back
-after every run, which is what preserves history across an ephemeral runner.
+**What runs today:** a local Windows task, `AISignalMonitor`
+(`scheduling/register_task.py`), with three triggers — 22:00, every four hours
+from 07:00, and three minutes after logon — because the machine is not
+reliably awake at any one time. Two rules keep that from multiplying work:
 
-**Keep that repo private**: the database and your contact address are in it.
+- **One run at a time.** The lock in `data/run.lock` is created atomically; a
+  run that finds a live run younger than 40 minutes stands down and exits 0.
+  (Before this, overlapping runs ran in parallel — every log line and toast
+  doubled, and the output files collided.) An older one is presumed wedged
+  and is terminated.
+- **No pointless re-collection.** A run that finds a GPU collection newer than
+  `collect.min_interval_minutes` (150) exits at once; `--force` overrides.
 
-Why not a local scheduled task: one was tried, and produced 3 complete runs in
-10 days. The machine sleeps at 22:00 and runs that did start were killed
-mid-flight. A hosted runner does not sleep.
+The repository has no remote, so the GitHub Actions workflow
+(`.github/workflows/daily.yml`, 19:00 UTC, database carried as a release asset)
+is **not** running. It is the better option if the machine is often off at
+night — push to a **private** repository to enable it; the database and your
+contact address are in it. Run one or the other, not both.
 
 `run.bat` and `make run` remain for local debugging.
 
@@ -266,6 +335,8 @@ monitor/models.py          pydantic records; the epistemic tag lives here
 monitor/collectors/        one module per source, all optional
 monitor/signals.py         derivations, percentile/z-score machinery
 monitor/states.py          the interpretation layer
+monitor/quality.py         provider health, layout fingerprints, invariants
+monitor/collectors/htmltable.py  header-aware HTML table reader
 monitor/alerts.py          digest and urgent, in Hebrew
 monitor/notify.py          Notifier interface; email + file fallback
 monitor/dashboard.py       Hebrew RTL dashboard

@@ -85,57 +85,84 @@ def _terminate(pid: int) -> bool:
         return False
 
 
-def claim_lock(max_age_minutes: int = 40) -> None:
-    """Take ownership of the run, displacing a previous instance if needed.
-
-    Relying on the scheduler to prevent overlap has already failed twice, so a
-    run asserts the claim itself: if the recorded PID is still alive and older
-    than a plausible run, it is terminated.
-    """
+def _read_lock() -> dict:
     try:
-        LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
-        if LOCK_PATH.exists():
-            try:
-                previous = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
-            except (json.JSONDecodeError, OSError):
-                previous = {}
+        return json.loads(LOCK_PATH.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return {}
+
+
+def claim_lock(max_age_minutes: int = 40) -> bool:
+    """Take ownership of the run. Returns False if another live run owns it.
+
+    Two rules, both learned from the log:
+
+      - A live run younger than `max_age_minutes` wins and this one stands
+        down. The previous version logged "continuing anyway" and ran in
+        parallel -- fourteen times -- duplicating every log line and toast and
+        colliding on the output files (PermissionError, WinError 32).
+      - A run older than that is presumed wedged (the machine slept mid-run)
+        and is terminated, as before.
+
+    The lock file is created with O_EXCL, so two runs started in the same
+    second by two triggers cannot both believe they hold it.
+    """
+    LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps({"pid": os.getpid(),
+                          "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+    for _attempt in range(3):
+        try:
+            fd = os.open(LOCK_PATH, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            previous = _read_lock()
             pid = int(previous.get("pid") or 0)
             started = previous.get("started_at")
+            age_minutes = None
+            if started:
+                try:
+                    age_minutes = (datetime.now(timezone.utc)
+                                   - datetime.fromisoformat(started)).total_seconds() / 60
+                except ValueError:
+                    age_minutes = None
             if pid and _process_alive(pid):
-                age_minutes = None
-                if started:
-                    try:
-                        age_minutes = (
-                            datetime.now(timezone.utc) - datetime.fromisoformat(started)
-                        ).total_seconds() / 60
-                    except ValueError:
-                        age_minutes = None
-                if age_minutes is None or age_minutes > max_age_minutes:
-                    killed = _terminate(pid)
-                    log.warning(
-                        "a previous run (pid %d, started %s) was still alive after "
-                        "%s minutes -- %s it and continuing",
-                        pid, started or "unknown",
-                        f"{age_minutes:.0f}" if age_minutes is not None else "?",
-                        "terminated" if killed else "failed to terminate",
-                    )
-                else:
-                    log.warning("another run (pid %d) started %.0f minutes ago is still "
-                                "active; continuing anyway", pid, age_minutes)
-
-        LOCK_PATH.write_text(
-            json.dumps({"pid": os.getpid(),
-                        "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}),
-            encoding="utf-8",
-        )
-    except OSError as exc:
-        log.debug("could not manage the run lock: %s", exc)
+                if age_minutes is not None and age_minutes <= max_age_minutes:
+                    log.info("another run (pid %d) started %.0f minute(s) ago is active -- "
+                             "standing down", pid, age_minutes)
+                    return False
+                killed = _terminate(pid)
+                log.warning("a previous run (pid %d, started %s) was still alive after %s "
+                            "minutes -- %s it", pid, started or "unknown",
+                            f"{age_minutes:.0f}" if age_minutes is not None else "?",
+                            "terminated" if killed else "failed to terminate")
+            elif not previous and age_minutes is None:
+                # Unreadable lock: possibly being written right now by a run
+                # that started this same second. Give it a moment.
+                time.sleep(1.0)
+                if _read_lock():
+                    continue
+            try:
+                LOCK_PATH.unlink()
+            except OSError:
+                pass
+            continue
+        except OSError as exc:
+            log.debug("could not manage the run lock: %s", exc)
+            return True
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(payload)
+        return True
+    log.warning("could not take the run lock after three attempts -- standing down")
+    return False
 
 
 def release_lock() -> None:
+    """Remove the lock -- only if it is ours, so a run that stood down can
+    never delete the lock of the run it deferred to."""
     try:
-        LOCK_PATH.unlink(missing_ok=True)
-    except OSError:
+        owner = int(_read_lock().get("pid") or 0)
+        if owner in (0, os.getpid()):
+            LOCK_PATH.unlink(missing_ok=True)
+    except (OSError, ValueError):
         pass
 
 

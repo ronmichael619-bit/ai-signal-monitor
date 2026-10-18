@@ -40,6 +40,7 @@ SIGNAL_HE = {
     "availability_index": "מדד נדירות קיבולת",
     "token_volume_normalized": "נפח טוקנים מנורמל",
     "implied_token_revenue": "הכנסת טוקנים גלומה",
+    "token_price_weighted": "מחיר טוקן משוקלל",
     "residual_gap": "פער ערך שיורי",
     "basket_relative": "סל פיזי מול NVDA",
 }
@@ -50,8 +51,23 @@ SIGNAL_NOTE = {
     "availability_index": "0 = קיבולת בשפע, 100 = נדירה. ספירה אמיתית אחת בתוספת מחסור שנחשף במחיר.",
     "token_volume_normalized": "סך טוקני הפלט שהוגשו. שינוי שנובע ממודל בודד מסומן כהסטת תמהיל.",
     "implied_token_revenue": "נפח כפול מחירון. נפח עולה בעוד זה יורד = שחיקת מרווחים.",
+    "token_price_weighted": "הכנסה גלומה חלקי הנפח שהיא מכסה: המחיר הממוצע של טוקן פלט שהוגש בפועל.",
     "residual_gap": "מתחת ל-1 = החומרה נמכרת מתחת לערכה בספרים. הזנה ידנית בלבד.",
     "basket_relative": "שלילי = ספקי התשתית הפיזית מפגרים אחרי נרטיב השבבים.",
+}
+
+
+#: How each signal's value reads: (decimals, prefix, suffix). A bare -6.5554 on
+#: a card is a number nobody can interpret; "-6.6 נ״א" is a reading.
+SIGNAL_UNITS: dict[str, tuple[int, str, str]] = {
+    "spread_spot_vs_reserved": (2, "", "×"),
+    "spread_newgen_vs_oldgen": (2, "", "×"),
+    "availability_index": (0, "", " / 100"),
+    "token_volume_normalized": (2, "", " טוקנים ביום"),
+    "implied_token_revenue": (2, "$", " ליום"),
+    "token_price_weighted": (2, "$", " למיליון טוקנים"),
+    "residual_gap": (2, "", "×"),
+    "basket_relative": (1, "", " נ״א"),
 }
 
 
@@ -64,9 +80,19 @@ def ltr(value: Any) -> str:
     return f'<span dir="ltr">{esc(value)}</span>'
 
 
-def num(value: float | None, decimals: int = 2, suffix: str = "") -> str:
+def _inputs(row) -> dict:
+    try:
+        return json.loads(row["inputs"] or "{}")
+    except (TypeError, json.JSONDecodeError, IndexError, KeyError):
+        return {}
+
+
+def num(value: float | None, decimals: int = 2, suffix: str = "", prefix: str = "") -> str:
     if value is None or (isinstance(value, float) and not math.isfinite(value)):
         return '<span class="gap">—</span>'
+    if prefix:
+        return num(value, decimals, suffix).replace(
+            '<span class="num">', f'<span class="num">{esc(prefix)}', 1)
     if abs(value) >= 1e12:
         text = f"{value / 1e12:,.2f}T"
     elif abs(value) >= 1e9:
@@ -197,7 +223,12 @@ a:hover{text-decoration:underline}
 .card-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:32px}
 .note{font-size:.79rem; color:var(--muted); margin-block-start:6px}
 .src{font-size:.74rem; color:var(--muted)}
-.badge{font-size:.68rem; padding-block:1px; padding-inline:7px; border-radius:999px; background:var(--surface2); color:var(--estimate); white-space:nowrap}
+.badge{font-size:.68rem; padding-block:1px; padding-inline:7px; border-radius:999px; background:var(--surface2); color:var(--estimate); white-space:nowrap; margin-inline-start:4px}
+.badge.nosrc{color:var(--muted)}
+.unit{font-size:.8rem; color:var(--muted); font-weight:400; margin-inline-start:4px}
+td.stale{color:var(--muted); opacity:.75}
+.stale-note{font-size:.68rem; font-family:"Heebo",sans-serif; direction:rtl}
+ul.issues{padding-inline-start:1.2em} ul.issues li{margin-block:.35em}
 
 .tag{font-size:.7rem; font-weight:600; padding-block:1px; padding-inline:8px; border-radius:999px; white-space:nowrap}
 .tag.fact{color:var(--fact); background:color-mix(in srgb,var(--fact) 16%,transparent)}
@@ -275,16 +306,37 @@ def render_signals(conn, cfg: dict, as_of: date) -> str:
         if suffix:
             title += f" — {ltr(suffix.upper())}"
 
+        inputs = _inputs(row)
         if row["value"] is None:
             value_html = gap(row["note"] or "אין נתון")
             spark = ""
         else:
-            decimals = 4 if abs(row["value"]) < 10 else 1
-            value_html = num(row["value"], decimals)
-            spark = sparkline(db.signal_series(conn, key))
+            decimals, prefix, suffix = SIGNAL_UNITS.get(family, (2, "", ""))
+            if family == "basket_relative":
+                value_html = signed(row["value"], decimals, "")
+            else:
+                value_html = num(row["value"], decimals, "", prefix)
+            value_html += f'<span class="unit">{esc(suffix)}</span>'
+            spark = sparkline(db.signal_series(conn, key, as_of))
 
-        badge = ("" if row["history_sufficient"]
-                 else '<span class="badge">INSUFFICIENT_HISTORY</span>')
+        # Three different situations, three different labels: a value still
+        # earning its history, a value with no source at all, and a gap today.
+        if row["value"] is not None:
+            badge = ("" if row["history_sufficient"]
+                     else '<span class="badge">INSUFFICIENT_HISTORY</span>')
+        elif inputs.get("status") == "NO_SOURCE":
+            badge = '<span class="badge nosrc" title="אף מקור אינו מפרסם נתון זה">אין מקור</span>'
+        elif inputs.get("status") == "MANUAL_EMPTY":
+            badge = '<span class="badge nosrc">אין רשומה ידנית</span>'
+        else:
+            badge = '<span class="badge nosrc">אין נתון היום</span>'
+        if inputs.get("mix_shift"):
+            badge += '<span class="badge" title="השינוי נובע ממודל בודד">הסטת תמהיל</span>'
+        if inputs.get("dormant"):
+            n = len(inputs["dormant"])
+            label = "רכיב רדום אחד" if n == 1 else f"{n} רכיבים רדומים"
+            badge += ('<span class="badge nosrc" title="רכיבים שלא זזו 30 יום ולכן הוצאו מהמדד: '
+                      f'{esc(", ".join(inputs["dormant"]))}">{esc(label)}</span>')
         cards.append(
             '<div class="card">'
             f'<div class="card-head"><span class="card-title">{title}</span>'
@@ -301,30 +353,52 @@ def render_prices(conn, cfg: dict, as_of: date) -> str:
     skus = list((cfg.get("gpu") or {}).get("skus") or {})
     providers = list((cfg.get("gpu") or {}).get("providers") or {})
 
+    stale_after = int((cfg.get("history") or {}).get("staleness_days") or 4)
+
+    def cell(key: str, missing: str) -> tuple[str, bool]:
+        """A current value, a visibly stale one, or a gap -- never an old
+        number dressed as today's. Nebius' September prices were shown as
+        current for four weeks before this check existed."""
+        series = db.daily_series(conn, key, as_of)
+        if not series:
+            return f'<td class="n">{gap(missing)}</td>', False
+        day, value = series[-1]
+        age = (as_of - date.fromisoformat(day)).days
+        if age > stale_after:
+            return (f'<td class="n stale" title="ערך ישן: נקרא לאחרונה ב-{esc(day)} ({age} ימים)">'
+                    f'{num(value, 2)}<div class="stale-note">ישן מאז {ltr(day[5:])}</div></td>'), True
+        return f'<td class="n">{num(value, 2)}</td>', True
+
     header = "".join(f'<th class="n">{ltr(p)}</th>' for p in providers)
     body = []
     for sku in skus:
-        cells = []
-        for provider in providers:
-            series = db.daily_series(conn, f"price.{sku}.{provider}.ondemand")
-            recent = [p for p in series if p[0] <= as_of.isoformat()]
-            cells.append(f'<td class="n">{num(recent[-1][1], 2) if recent else gap("לא דווח")}</td>')
+        cells = [cell(f"price.{sku}.{provider}.ondemand", "לא דווח")[0] for provider in providers]
         body.append(f'<tr><td>{ltr(sku.upper())}</td>{"".join(cells)}</tr>')
 
     curve_rows = []
-    terms = [("ondemand", "מיידי"), ("commit_7_30d", "7-30 יום"),
+    terms = [("preemptible", "ניתן לקטיעה"), ("ondemand", "מיידי"), ("commit_7_30d", "עד 30 יום"),
              ("commit_31_90d", "31-90 יום"), ("commit_91_180d", "91-180 יום")]
     for sku in skus:
-        cells = []
-        any_value = False
+        cells, any_value = [], False
         for term_key, _label in terms:
-            series = db.daily_series(conn, f"price.{sku}.together.{term_key}")
-            recent = [p for p in series if p[0] <= as_of.isoformat()]
-            if recent:
-                any_value = True
-            cells.append(f'<td class="n">{num(recent[-1][1], 2) if recent else gap("לא פורסם")}</td>')
+            html_cell, has = cell(f"price.{sku}.together.{term_key}", "לא פורסם")
+            cells.append(html_cell)
+            any_value = any_value or has
         if any_value:
             curve_rows.append(f'<tr><td>{ltr(sku.upper())}</td>{"".join(cells)}</tr>')
+
+    from monitor import signals as sig
+
+    index_rows = sig.price_index_series(conn, cfg, "h100", until=as_of, with_meta=True)
+    index_note = ""
+    if index_rows:
+        d, level, meta = index_rows[-1]
+        index_note = (
+            f'<p class="muted">מדד המחיר שמזין את ציר המחיר: {num(level, 2, "", "$")} '
+            f'ל-{ltr("H100")} ({ltr(d)}), משורשר דרך {ltr(len(meta.get("linked") or []))} ספקי '
+            "ניאו-קלאוד שדיווחו גם בקריאה הקודמת. ספק שנופל או מצטרף משנה את מי שנכלל בממוצע, "
+            "לא את רמת המדד.</p>"
+        )
 
     curve_html = ""
     if curve_rows:
@@ -339,9 +413,51 @@ def render_prices(conn, cfg: dict, as_of: date) -> str:
 
     return (
         '<section id="prices"><h2>מחירי שכירות</h2>'
-        '<p class="muted">דולר לשעת GPU, מנורמל לכל שבב בנפרד.</p>'
+        '<p class="muted">דולר לשעת GPU, מנורמל לכל שבב בנפרד. ערך באפור הוא ערך ישן, '
+        'עם תאריך הקריאה האחרונה.</p>'
         f'<div class="table-scroll"><table><thead><tr><th>שבב</th>{header}</tr></thead>'
-        f'<tbody>{"".join(body)}</tbody></table></div>{curve_html}</section>'
+        f'<tbody>{"".join(body)}</tbody></table></div>{index_note}{curve_html}</section>'
+    )
+
+
+def render_quality(conn, cfg: dict, as_of: date) -> str:
+    """Which sources are alive, which pages changed, which invariants broke."""
+    from monitor import quality
+
+    issues = db.quality_issues_on(conn, as_of)
+    sev_he = {"error": "שגיאה", "warning": "אזהרה", "info": "מידע"}
+    items = "".join(
+        f'<li><span class="pill {"failed" if r["severity"] == "error" else "partial"}">'
+        f'{esc(sev_he.get(r["severity"], r["severity"]))}</span> {esc(quality.describe(r))}</li>'
+        for r in issues
+    ) or '<li class="muted">אין בעיות איכות פתוחות היום.</li>'
+
+    rows = []
+    for h in quality.provider_health(conn, cfg, as_of):
+        if h["days_since_ok"] == 0:
+            state = '<span class="pill ok">מדווח</span>'
+        elif h["days_since_ok"] is None:
+            state = '<span class="pill failed">לא דיווח מעולם</span>'
+        else:
+            state = f'<span class="pill failed">שקט {esc(h["days_since_ok"])} ימים</span>'
+        layout = h["layout_changed"]
+        unchanged = (num(h["days_since_change"], 0)
+                     if h["days_since_change"] is not None else "—")
+        rows.append(
+            f'<tr><td>{ltr(h["provider"])}</td><td>{state}</td>'
+            f'<td class="n">{ltr(h["last_ok"] or "—")}</td>'
+            f'<td class="n">{unchanged}</td>'
+            f'<td class="n">{ltr(layout["day"]) if layout else "—"}</td>'
+            f'<td class="muted">{esc(he_reason(h["last_error"]) if h["last_error"] else "")}</td></tr>'
+        )
+    return (
+        '<section id="quality"><h2>בריאות הנתונים</h2>'
+        f'<ul class="issues">{items}</ul>'
+        '<p class="muted">"ימים ללא שינוי" הוא מספר הימים מאז שאחד ממחירי הספק זז. מחירון שלא '
+        "משתנה אינו שגוי, אבל הוא גם אינו אות יומי.</p>"
+        '<div class="table-scroll"><table><thead><tr><th>ספק</th><th>מצב</th><th>דיווח אחרון</th>'
+        "<th>ימים ללא שינוי</th><th>שינוי מבנה דף</th><th>שגיאה אחרונה</th></tr></thead>"
+        f'<tbody>{"".join(rows)}</tbody></table></div></section>'
     )
 
 
@@ -374,7 +490,10 @@ def render(conn, cfg: dict, as_of: date, statuses: dict[str, str] | None = None)
 
     min_obs = int((cfg.get("history") or {}).get("min_observations") or 60)
     signals_now = db.latest_signals(conn, as_of)
-    waiting = sum(1 for s in signals_now if not s["history_sufficient"])
+    # Only a signal that has a value can be "warming up"; one with no source
+    # will never accumulate history and is labelled as such on its card.
+    waiting = sum(1 for s in signals_now if s["value"] is not None and not s["history_sufficient"])
+    with_value = sum(1 for s in signals_now if s["value"] is not None)
 
     # A monitor that stopped running looks identical to one reporting no
     # change. Say so at the top, before anything else is read.
@@ -402,7 +521,7 @@ def render(conn, cfg: dict, as_of: date, statuses: dict[str, str] | None = None)
     if waiting:
         warmup = (
             f'<div class="warnbox">המערכת עדיין בתקופת חימום: {ltr(waiting)} מתוך '
-            f'{ltr(len(signals_now))} סיגנלים טרם צברו {ltr(min_obs)} תצפיות יומיות משלהם '
+            f'{ltr(with_value)} סיגנלים שיש להם ערך טרם צברו {ltr(min_obs)} תצפיות יומיות משלהם '
             "ולכן מסומנים <span dir=\"ltr\">INSUFFICIENT_HISTORY</span>. "
             "לאף מקור חינמי אין היסטוריה לאחור, ולכן הסדרה נבנית תצפית ביום. "
             "סיגנל כזה מוצג לצורך התמצאות בלבד ואינו מפעיל התראה.</div>"
@@ -419,6 +538,7 @@ def render(conn, cfg: dict, as_of: date, statuses: dict[str, str] | None = None)
         warmup,
         render_signals(conn, cfg, as_of),
         render_prices(conn, cfg, as_of),
+        render_quality(conn, cfg, as_of),
         render_collectors(conn, statuses),
     ]
 

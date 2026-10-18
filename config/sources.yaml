@@ -2,6 +2,10 @@
 # which was written from live probes before any of this was built.
 
 gpu:
+  # Gzipped copy of every scraped page per day, in data/pages/, so a parser
+  # fix can be re-applied to history instead of only relabelled.
+  pages_keep_days: 120
+
   # Canonical SKU key -> substring tokens used to classify a provider's label.
   skus:
     h100: ["H100"]
@@ -30,8 +34,10 @@ gpu:
       enabled: true
       tier: neocloud
       # The highest-value source: a full commitment term structure per SKU.
-      # Its page carries three price tables; the collector must anchor on the
-      # commitment table's headers or it will read the wrong market.
+      # Its page carries several price tables; the collector picks the one whose
+      # headers name both on-demand and 91-180 days, and reads every price from
+      # the column its header names. Positional parsing read the wrong term for
+      # six weeks after a "Preemptible Compute" column appeared (2026-09-03).
       provides_commitment_curve: true
 
     coreweave:
@@ -44,8 +50,10 @@ gpu:
     nebius:
       enabled: true
       tier: neocloud
-      # Columns are Preemptible and On-demand -- NOT reserved. Mislabelling
-      # these would invert the spread signal.
+      # Until 2026-09-22: Preemptible and On-demand columns side by side (NOT
+      # reserved -- mislabelling them would invert the spread signal). Since
+      # then: separate on-demand and spot tables, spot quoted as "from $X",
+      # which is a floor and is stored apart as `spot_from`.
       provides_preemptible: true
 
     crusoe:

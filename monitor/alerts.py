@@ -30,6 +30,7 @@ STATE_HE: dict[str, str] = {
     "SUPPLY_WAVE": "גל היצע",
     "DEMAND_CRACK": "סדק בביקוש",
     "MARGIN_COMPRESSION": "שחיקת מרווחים",
+    "NO_PATTERN": "אין צירוף מובהק",
     "UNDETERMINED": "לא ניתן להכרעה",
 }
 
@@ -45,6 +46,8 @@ READING_HE: dict[str, str] = {
                     "זהו המצב היחיד שמצדיק פעולה בתיק.",
     "MARGIN_COMPRESSION": "מחירים יורדים בעוד הקיבולת נשארת נדירה והנפח עולה: "
                           "ספקים מתחרים במחיר על ביקוש שכבר קיים.",
+    "NO_PATTERN": "שלושת הצירים תקפים, אבל הצירוף שלהם אינו אחד מחמשת הדפוסים המוגדרים. "
+                  "אין היום מסקנה — וגם לא חסר נתון.",
     "UNDETERMINED": "לפחות ציר אחד חסר, לא עדכני, או ללא היסטוריה מספקת. "
                     "שני צירים אינם מספיקים כדי להבחין בין ירידת ביקוש לבין היצע שנוחת.",
 }
@@ -125,6 +128,9 @@ def _picture_rows(conn, cfg: dict, as_of: date) -> list[dict[str, Any]]:
         flip, "up" means efficiency improving. Writing the labels against the
         raw series instead would print the opposite word from the arrow.
         """
+        # The history page calls this for past days; the days after must not
+        # leak into a past day's direction or its history count.
+        points = [p for p in points if p[0] <= as_of.isoformat()]
         current = sig.latest(points, as_of, stale) if points else None
         if current is None:
             rows.append({"label": label, "text": "אין נתון", "arrow": "·",
@@ -139,44 +145,32 @@ def _picture_rows(conn, cfg: dict, as_of: date) -> list[dict[str, Any]]:
         rows.append({"label": label, "text": fmt(current[1]), "arrow": ARROW[d],
                      "direction": d, "word": word, "note": note})
 
-    # 1. Demand -- what the market pays for a GPU hour.
-    import statistics as _st
+    # Every row reads the same series the state machine reads, so the mail can
+    # never say "demand weakening" on a day the price axis was flat.
 
-    neocloud = {name for name, p in ((cfg.get("gpu") or {}).get("providers") or {}).items()
-                if p.get("tier") == "neocloud"}
-    by_day: dict[str, list[float]] = {}
-    for key, values in db.daily_values_by_key(conn, f"price.{sku}.%.ondemand").items():
-        provider = key.split(".")[2]
-        if provider not in neocloud:
-            continue          # hyperscaler list prices answer a different question
-        for day, value in values:
-            by_day.setdefault(day, []).append(value)
-    price_points = sorted((d, _st.median(v)) for d, v in by_day.items() if v)
-    add("ביקוש", price_points,
-        fmt=lambda v: f"מחיר {sku.upper()} ${v:,.2f} לשעה",
+    # 1. Demand -- the chained neocloud index, immune to providers dropping out.
+    add("ביקוש", sig.price_index_series(conn, cfg, sku, until=as_of),
+        fmt=lambda v: f"מדד מחיר {sku.upper()} ${v:,.2f} לשעה",
         meaning_up="עולה", meaning_down="נחלש",
-        note="כמה השוק מוכן לשלם על שעת מחשוב")
+        note="כמה השוק מוכן לשלם על שעת מחשוב (מדד משורשר, פאנל קבוע)")
 
-    # 2. Supply -- idle machines waiting to be rented.
-    add("היצע", db.daily_series(conn, f"availability.{sku}.vast.listings"),
-        fmt=lambda v: f"{v:,.0f} מכונות פנויות",
+    # 2. Supply -- idle capacity waiting to be rented (median of the day's reads).
+    add("היצע", db.daily_series(conn, f"availability.{sku}.vast.listings", as_of),
+        fmt=lambda v: f"{v:,.0f} הצעות פנויות",
         meaning_up="גדל", meaning_down="מצטמצם",
         note="ככל שיש יותר פנוי, הקיבולת זמינה יותר")
 
-    # 3. Usage -- tokens actually served.
-    add("שימוש", db.daily_sum_by_date(conn, "tokens.volume.%.completion"),
+    # 3. Usage -- tokens actually served, with one-day anomalies quarantined.
+    add("שימוש", sig.token_panel(conn, cfg, until=as_of)["points"],
         fmt=lambda v: f"{v / 1e12:,.2f} טריליון טוקנים ביום",
         meaning_up="עולה", meaning_down="יורד",
         note="כמה בינה מלאכותית באמת נצרכת")
 
-    # 4. Efficiency -- what a dollar buys. Falling price per token means each
-    #    dollar buys more inference, which over time means fewer GPUs per unit
-    #    of output.
-    eff_points = sorted(
-        (d, _st.median(v))
-        for d, v in db.daily_values_by_date(conn, "tokens.price.%.output").items() if v)
-    add("יעילות", eff_points,
-        fmt=lambda v: f"${v:,.2f} למיליון טוקנים",
+    # 4. Efficiency -- what a served token actually cost, weighted by volume.
+    #    The median list price over ~450 models sat at $2.00 almost every day,
+    #    because most of those models carry no traffic.
+    add("יעילות", db.signal_series(conn, "token_price_weighted", as_of),
+        fmt=lambda v: f"${v:,.2f} למיליון טוקנים (משוקלל לפי נפח)",
         meaning_up="משתפרת", meaning_down="מחמירה", invert=True,
         note="מחיר יורד = כל דולר קונה יותר מחשוב")
     return rows
@@ -248,6 +242,24 @@ def collection_health(conn, as_of: date, tolerance: int = 1) -> dict[str, Any]:
     return {"status": "ok", "days": 0, "last": previous}
 
 
+def quality_notice(conn, as_of: date, limit: int = 4) -> list[str]:
+    """Errors from the quality layer, first thing in the mail.
+
+    "gpu_prices: partial, 1 of 57 readings failed" is how a dead Nebius scraper
+    was reported for four weeks. A provider that keeps failing, or a page whose
+    structure changed, is named in the opening lines instead.
+    """
+    rows = [r for r in db.quality_issues_on(conn, as_of) if r["severity"] == "error"]
+    if not rows:
+        return []
+    from monitor.quality import describe
+
+    lines = [f"⚠ {describe(r)}" for r in rows[:limit]]
+    if len(rows) > limit:
+        lines.append(f"⚠ ועוד {len(rows) - limit} — פירוט בדשבורד.")
+    return lines + [""]
+
+
 def health_notice(health: dict[str, Any]) -> list[str]:
     """The warning lines, or nothing when collection is healthy."""
     if health["status"] == "stale":
@@ -270,6 +282,7 @@ def build_picture_digest(conn, cfg: dict, as_of: date) -> tuple[str, str]:
 
     lines = [f"תמונת מצב · {as_of.isoformat()}", ""]
     lines += health_notice(health)
+    lines += quality_notice(conn, as_of)
     for row in rows:
         word = row.get("word", "")
         lines.append(f"{row['label']:<8}{row['arrow']}  {word}")
@@ -333,7 +346,7 @@ def build_brief_digest(conn, cfg: dict, as_of: date) -> tuple[str, str]:
         verdict = "אין מסקנה — הנתונים לא מספיקים להכרעה."
         action = "אין צורך לעשות דבר."
 
-    lines = [verdict, action, ""]
+    lines = [verdict, action, ""] + quality_notice(conn, as_of)
 
     # --- only what actually moved -----------------------------------------
     moved: list[str] = []

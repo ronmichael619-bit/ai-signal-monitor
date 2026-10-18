@@ -20,17 +20,29 @@ readings for the day and nothing else.
 
 from __future__ import annotations
 
+import gzip
+import hashlib
 import json
 import logging
 import re
+import shutil
 import statistics
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Callable
 
 from monitor.collectors.base import BROWSER_UA, Collector, get, make_client, payload_hash
+from monitor.collectors.htmltable import extract_tables
 from monitor.models import Observation, Tag
 
 log = logging.getLogger(__name__)
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+#: One gzipped copy of every scraped page per day. The raw layer stores parsed
+#: values only, so without the page itself a parser bug can be relabelled
+#: afterwards but never re-read. See docs/LIMITATIONS.md, "Scrapers rot".
+PAGES_DIR = ROOT / "data" / "pages"
+PAGES_KEEP_DAYS = 120
 
 VAST_URL = "https://console.vast.ai/api/v0/bundles/"
 TOGETHER_URL = "https://www.together.ai/pricing"
@@ -113,6 +125,54 @@ def _obs(metric_key: str, as_of: date, value: float | None, *, source: str,
     )
 
 
+def _now_ts(as_of: date) -> datetime:
+    """The day's date with the actual time of the reading.
+
+    Used for series that move intraday (the Vast marketplace). With a midnight
+    timestamp only the first run of the day survives `INSERT OR IGNORE`, so the
+    day's value was whatever the hour the machine happened to wake at; with the
+    real time every run is kept and the daily layer takes their median.
+    """
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    return datetime.combine(as_of, now.time(), tzinfo=timezone.utc)
+
+
+def layout_obs(provider: str, as_of: date, signature: str) -> Observation:
+    """Fingerprint of a page's structure, so a redesign is noticed even when
+    the parser still finds plausible numbers in it."""
+    digest = hashlib.sha256(signature.encode("utf-8")).hexdigest()
+    return Observation(
+        source=provider, metric_key=f"layout.{provider}", ts=_ts(as_of),
+        value=float(int(digest[:12], 16)), unit="hash", tag=Tag.FACT,
+        meta={"signature": signature[:2000]}, raw_payload_hash=digest[:16],
+        collector_version="2",
+    )
+
+
+def archive_page(provider: str, as_of: date, text: str) -> None:
+    """Keep the first copy of each page per day, gzipped. Never fails the run."""
+    try:
+        day_dir = PAGES_DIR / as_of.isoformat()
+        path = day_dir / f"{provider}.html.gz"
+        if path.exists():
+            return
+        day_dir.mkdir(parents=True, exist_ok=True)
+        with gzip.open(path, "wt", encoding="utf-8") as fh:
+            fh.write(text)
+    except OSError as exc:
+        log.debug("could not archive the %s page: %s", provider, exc)
+
+
+def prune_pages(as_of: date, keep_days: int = PAGES_KEEP_DAYS) -> None:
+    cutoff = (as_of - timedelta(days=keep_days)).isoformat()
+    try:
+        for child in PAGES_DIR.iterdir():
+            if child.is_dir() and child.name < cutoff:
+                shutil.rmtree(child, ignore_errors=True)
+    except OSError:
+        pass
+
+
 def _plain_text(html: str) -> str:
     """Flatten HTML into ` | ` separated cells.
 
@@ -150,25 +210,44 @@ def fetch_vast(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
         resp = get(client, VAST_URL, params={"q": json.dumps(query)}, retries=1)
         offers = resp.json().get("offers") or []
         digest = payload_hash(len(offers))
+        ts = _now_ts(as_of)
 
         rates: list[float] = []
+        gpu_count = verified_gpus = 0
+        by_name: dict[str, int] = {}
         for offer in offers:
             dph, gpus = offer.get("dph_total"), offer.get("num_gpus") or 1
             if dph and gpus > 0:
                 rates.append(float(dph) / int(gpus))
+                gpu_count += int(gpus)
+                if offer.get("verified"):
+                    verified_gpus += int(gpus)
+                name = str(offer.get("gpu_name") or "?")
+                by_name[name] = by_name.get(name, 0) + int(gpus)
+
+        def obs(key: str, value: float, **kw) -> Observation:
+            o = _obs(key, as_of, value, source="vast", digest=digest, **kw)
+            return o.model_copy(update={"ts": ts, "collector_version": "2"})
 
         median = _median(rates)
         if median is not None:
-            out.append(_obs(f"price.{sku}.vast.ondemand", as_of, median, source="vast",
-                            meta={"offers": len(rates), "skus": list(wanted),
-                                  "basis": "rentable marketplace offers, per GPU"},
-                            digest=digest))
+            out.append(obs(f"price.{sku}.vast.ondemand", median,
+                           meta={"offers": len(rates), "skus": list(wanted),
+                                 "gpus_by_name": by_name,
+                                 "basis": "rentable marketplace offers, per GPU"}))
         # Availability: a real count, not a price. This is the only input to the
         # availability axis that is independent of the price axis.
-        out.append(_obs(f"availability.{sku}.vast.listings", as_of, float(len(rates)),
-                        source="vast", unit="offers", tag=Tag.FACT,
-                        meta={"note": "rentable offers; rising supply implies falling utilisation"},
-                        digest=digest))
+        out.append(obs(f"availability.{sku}.vast.listings", float(len(rates)),
+                       unit="offers", tag=Tag.FACT,
+                       meta={"note": "rentable offers; rising supply implies falling utilisation",
+                             "truncated": len(offers) >= limit}))
+        # An 8-GPU machine is eight GPUs of idle capacity, not one. Offers stay
+        # stored for continuity; the index moves to GPUs once this series has
+        # its own history (see signals.availability_index).
+        out.append(obs(f"availability.{sku}.vast.gpus", float(gpu_count),
+                       unit="gpus", tag=Tag.FACT,
+                       meta={"verified_gpus": verified_gpus, "gpus_by_name": by_name,
+                             "truncated": len(offers) >= limit}))
     return out
 
 
@@ -176,54 +255,122 @@ def fetch_vast(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
 # Together AI -- the commitment term structure
 # ---------------------------------------------------------------------------
 
-#: Column headers of the commitment table, in page order.
-TOGETHER_TERMS = ["ondemand", "commit_7_30d", "commit_31_90d", "commit_91_180d", "commit_181d_plus"]
+#: Term structure, shortest commitment first. Prices must not rise along it.
+TOGETHER_CURVE = ["ondemand", "commit_7_30d", "commit_31_90d", "commit_91_180d", "commit_181d_plus"]
+
+
+def together_term(labels: tuple[str, ...]) -> str | None:
+    """Map a column's stacked header labels onto a storage key.
+
+    The short reserved term was "7-30 days" until September 2026 and is
+    "3-30 days" now; both are stored as `commit_7_30d` so the series stays
+    continuous, and the printed label travels in `meta`.
+    """
+    text = " ".join(labels).lower()
+    if "preemptible" in text:
+        return "preemptible"
+    if re.search(r"on[\s-]?demand", text):
+        return "ondemand"
+    if re.search(r"\b\d+\s*-\s*30\s*days", text):
+        return "commit_7_30d"
+    if re.search(r"31\s*-\s*90", text):
+        return "commit_31_90d"
+    if re.search(r"91\s*-\s*180", text):
+        return "commit_91_180d"
+    if re.search(r"181\s*\+", text):
+        return "commit_181d_plus"
+    return None
+
+
+def _money(text: str) -> float | None:
+    m = re.fullmatch(r"\$\s*([0-9]+(?:\.[0-9]+)?)", (text or "").strip())
+    return float(m.group(1)) if m else None
+
+
+def term_structure_violation(prices: dict[str, float]) -> str | None:
+    """Longer commitments must not cost more; spot-like tiers must not exceed
+    on-demand. A violation is a parse error until proven otherwise -- it is
+    exactly the shape a one-column slip produces."""
+    curve = [(t, prices[t]) for t in TOGETHER_CURVE if t in prices]
+    for (t1, p1), (t2, p2) in zip(curve, curve[1:]):
+        if p2 > p1 + 1e-9:
+            return f"{t2} ({p2:.2f}) is above {t1} ({p1:.2f})"
+    if "preemptible" in prices and "ondemand" in prices \
+            and prices["preemptible"] > prices["ondemand"] + 1e-9:
+        return f"preemptible ({prices['preemptible']:.2f}) is above ondemand ({prices['ondemand']:.2f})"
+    return None
 
 
 def parse_together(html: str, skus: dict, as_of: date) -> list[Observation]:
-    """Read the commitment table only.
+    """Read the commitment table, column by column header.
 
-    The page carries three price tables (Dedicated Inference, GPU Clusters
-    on-demand, and the commitment table). Anchoring on the first SKU match would
-    read a different market, so we locate the commitment header first and parse
-    only what follows it.
+    The page carries several price tables (dedicated inference, cluster
+    on-demand, the commitment table). The commitment table is the one whose
+    headers include both an on-demand column and a 91-180 day column, and each
+    price is read from the column whose header names its term -- never from
+    its position, which is how a new "Preemptible Compute" column once shifted
+    every stored price one term to the left.
     """
-    text = _plain_text(html)
-    anchor = re.search(r"ON-?Demand\s*\|\s*Reserved.*?181\+?\s*days", text, re.I | re.S)
-    if not anchor:
-        log.info("together: commitment table header not found -- layout changed")
+    table = None
+    for candidate in extract_tables(html):
+        terms = [together_term(lab) for lab in candidate.column_labels()]
+        if "ondemand" in terms and "commit_91_180d" in terms:
+            table = candidate
+            break
+    if table is None:
+        log.info("together: commitment table not found -- layout changed")
         return []
 
-    section = text[anchor.end(): anchor.end() + 4000]
-    digest = payload_hash(section[:400])
-    out: list[Observation] = []
+    labels = table.column_labels()
+    terms = [together_term(lab) for lab in labels]
+    signature = table.signature()
+    digest = payload_hash(signature)
+    out: list[Observation] = [layout_obs("together", as_of, signature)]
+    unknown = [" / ".join(lab) for lab, t in zip(labels[1:], terms[1:]) if t is None]
+    if unknown:
+        log.info("together: ignoring unrecognised column(s): %s", ", ".join(unknown))
 
-    # Rows read: NVIDIA | HGX H100 | $3.99 | $3.69 | $3.45 | $3.19 | Contact us
-    for row in re.finditer(
-        r"(HGX\s+[A-Z0-9]+|GB\d+\s*NVL\d*)((?:\s*\|\s*(?:\$[0-9.]+|Contact\s+\w+|-))+)",
-        section, re.I,
-    ):
-        sku = classify(row.group(1), skus)
+    for row in table.body_rows:
+        if not row:
+            continue
+        sku = classify(row[0].text, skus)
         if not sku:
             continue
-        cells = re.findall(r"\$([0-9]+\.[0-9]{2})|Contact\s+\w+|-", row.group(2), re.I)
-        prices = [float(c) if c else None for c in cells][: len(TOGETHER_TERMS)]
-        for term, price in zip(TOGETHER_TERMS, prices):
-            if price is None or not (MIN_RATE <= price <= MAX_RATE):
-                continue
+        prices: dict[str, float] = {}
+        printed: dict[str, str] = {}
+        for idx, cell in enumerate(row[1:], start=1):
+            term = terms[idx] if idx < len(terms) else None
+            price = _money(cell.text)
+            if term and price is not None and MIN_RATE <= price <= MAX_RATE:
+                prices[term] = price
+                printed[term] = " / ".join(labels[idx])
+        if not prices:
+            continue
+        problem = term_structure_violation(prices)
+        if problem:
+            log.warning("together: %s term structure rejected -- %s", sku, problem)
+            out.append(Observation(
+                source="together", metric_key=f"price.{sku}.together.term_check",
+                ts=_ts(as_of), value=None, tag=Tag.FACT, collector_version="2",
+                error=f"term structure not monotonic: {problem}",
+            ))
+            continue
+        for term, price in prices.items():
             out.append(_obs(
                 f"price.{sku}.together.{term}", as_of, price, source="together",
+                tag=Tag.PROXY if term == "preemptible" else Tag.FACT,
                 meta={"basis": "published commitment table, per GPU per hour",
-                      "term": term},
+                      "term": term, "column": printed[term]},
                 digest=digest,
-            ))
-    if not out:
+            ).model_copy(update={"collector_version": "2"}))
+    if len(out) == 1:
         log.info("together: commitment table found but no rows parsed")
     return out
 
 
 def fetch_together(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
     html = get(client, TOGETHER_URL, retries=1, headers={"User-Agent": BROWSER_UA}).text
+    archive_page("together", as_of, html)
     return parse_together(html, skus, as_of)
 
 
@@ -297,6 +444,7 @@ def parse_coreweave(html: str, skus: dict, as_of: date) -> list[Observation]:
 
 def fetch_coreweave(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
     html = get(client, COREWEAVE_URL, retries=1, headers={"User-Agent": BROWSER_UA}).text
+    archive_page("coreweave", as_of, html)
     return parse_coreweave(html, skus, as_of)
 
 
@@ -305,17 +453,75 @@ def fetch_coreweave(client, cfg: dict, skus: dict, as_of: date) -> list[Observat
 # ---------------------------------------------------------------------------
 
 
-def parse_nebius(html: str, skus: dict, as_of: date) -> list[Observation]:
-    """Columns are `Preemptible, GPU-hour` then `On-demand, GPU-hour`.
+_NEBIUS_ROW = re.compile(
+    r"(HGX\s+[A-Z0-9]+|GB\d+\s*NVL\d*)\s*\|\s*[\d-]+\s*\|\s*[\d-]+\s*\|\s*(from\s+)?\$([0-9]+(?:\.[0-9]+)?)",
+    re.I,
+)
 
-    Reading the cheaper column as "reserved" would invert the commitment
-    spread, so the header is verified before any row is parsed.
+
+def parse_nebius(html: str, skus: dict, as_of: date) -> list[Observation]:
+    """Two layouts are understood, and anything else is refused.
+
+    Until 2026-09-22 one table carried `Preemptible, GPU-hour` and
+    `On-demand, GPU-hour` side by side. Since then the page has two separate
+    tables: "NVIDIA GPU Instances" (a single `GPU-hour` column, on-demand) and
+    "Preemptible NVIDIA GPU Instances" (`Spot price, GPU-hour*`, quoted as
+    "from $X"). The spot figure is a floor, not a clearing price, so it is
+    stored under its own key and kept out of the preemptible series.
+
+    Reading a cheaper column as "reserved" would invert the commitment spread,
+    so the header is verified before any row is parsed.
     """
     text = _plain_text(html)
-    if not re.search(r"Preemptible,\s*GPU-hour", text, re.I):
-        log.info("nebius: expected 'Preemptible, GPU-hour' header absent -- layout changed")
+    if re.search(r"Preemptible,\s*GPU-hour", text, re.I):
+        return _parse_nebius_combined(text, skus, as_of)
+
+    ondemand_at = re.search(r"NVIDIA GPU Instances\s*\|\s*Item\s*\|\s*vCPUs\s*\|\s*RAM,\s*GB\s*\|\s*GPU-hour",
+                            text, re.I)
+    spot_at = re.search(r"Preemptible NVIDIA GPU Instances\s*\|\s*Item\s*\|\s*vCPUs\s*\|\s*RAM,\s*GB"
+                        r"\s*\|\s*Spot price,\s*GPU-hour", text, re.I)
+    if not ondemand_at:
+        log.info("nebius: no recognised price table header -- layout changed")
         return []
 
+    signature = " || ".join(m.group(0) for m in (ondemand_at, spot_at) if m)
+    digest = payload_hash(signature)
+    out: list[Observation] = [layout_obs("nebius", as_of, signature)]
+
+    end = spot_at.start() if spot_at and spot_at.start() > ondemand_at.end() else len(text)
+    seen: set[str] = set()
+    for m in _NEBIUS_ROW.finditer(text[ondemand_at.end():end]):
+        sku = classify(m.group(1), skus)
+        price = float(m.group(3))
+        if not sku or sku in seen or m.group(2) or not (MIN_RATE <= price <= MAX_RATE):
+            continue
+        seen.add(sku)
+        out.append(_obs(f"price.{sku}.nebius.ondemand", as_of, price, source="nebius",
+                        meta={"basis": "published on-demand, per GPU-hour", "layout": "split"},
+                        digest=digest))
+
+    if spot_at:
+        section = text[spot_at.end(): spot_at.end() + 3000]
+        stop = re.search(r"CPU-only instances", section, re.I)
+        section = section[: stop.start()] if stop else section
+        seen_spot: set[str] = set()
+        for m in _NEBIUS_ROW.finditer(section):
+            sku = classify(m.group(1), skus)
+            price = float(m.group(3))
+            if not sku or sku in seen_spot or not (MIN_RATE <= price <= MAX_RATE):
+                continue
+            seen_spot.add(sku)
+            out.append(_obs(f"price.{sku}.nebius.spot_from", as_of, price, source="nebius",
+                            tag=Tag.PROXY,
+                            meta={"note": "advertised spot floor ('from $X'), not a clearing "
+                                          "price; not part of the availability composite",
+                                  "layout": "split"},
+                            digest=digest))
+    return out
+
+
+def _parse_nebius_combined(text: str, skus: dict, as_of: date) -> list[Observation]:
+    """The pre-2026-09-22 layout: preemptible and on-demand on one row."""
     digest = payload_hash(len(text))
     out: list[Observation] = []
     seen: set[str] = set()
@@ -344,6 +550,7 @@ def parse_nebius(html: str, skus: dict, as_of: date) -> list[Observation]:
 
 def fetch_nebius(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
     html = get(client, NEBIUS_URL, retries=1, headers={"User-Agent": BROWSER_UA}).text
+    archive_page("nebius", as_of, html)
     return parse_nebius(html, skus, as_of)
 
 
@@ -384,6 +591,7 @@ def parse_crusoe(html: str, skus: dict, as_of: date) -> list[Observation]:
 
 def fetch_crusoe(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
     html = get(client, CRUSOE_URL, retries=1, headers={"User-Agent": BROWSER_UA}).text
+    archive_page("crusoe", as_of, html)
     return parse_crusoe(html, skus, as_of)
 
 
@@ -412,6 +620,7 @@ def parse_runpod(html: str, skus: dict, as_of: date) -> list[Observation]:
 
 def fetch_runpod(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
     html = get(client, RUNPOD_URL, retries=1, headers={"User-Agent": BROWSER_UA}).text
+    archive_page("runpod", as_of, html)
     return parse_runpod(html, skus, as_of)
 
 
@@ -443,6 +652,7 @@ def parse_lambda(html: str, skus: dict, as_of: date) -> list[Observation]:
 
 def fetch_lambda(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
     html = get(client, LAMBDA_URL, retries=1, headers={"User-Agent": BROWSER_UA}).text
+    archive_page("lambda", as_of, html)
     return parse_lambda(html, skus, as_of)
 
 
@@ -550,15 +760,22 @@ PROVIDERS: dict[str, Callable] = {
 }
 
 
+#: Providers whose output shape is fingerprinted from the keys they produce.
+#: Vast is left out: which SKUs have offers changes daily on a marketplace, so
+#: its key set is not a statement about page structure.
+SHAPE_FINGERPRINTED = {"coreweave", "crusoe", "runpod", "lambda", "aws", "azure"}
+
+
 class GpuPriceCollector(Collector):
     name = "gpu_prices"
-    version = "1"
+    version = "2"
     source_url = "https://console.vast.ai/"
 
     def fetch(self, as_of: date) -> list[Observation]:
         gpu_cfg = (self.config.get("gpu") or {})
         skus: dict[str, list[str]] = gpu_cfg.get("skus") or {}
         providers: dict[str, dict] = gpu_cfg.get("providers") or {}
+        prune_pages(as_of, int(gpu_cfg.get("pages_keep_days") or PAGES_KEEP_DAYS))
 
         out: list[Observation] = []
         ok, failed = [], []
@@ -579,10 +796,17 @@ class GpuPriceCollector(Collector):
                     # The failure is data: it explains tomorrow's gap.
                     out.append(self.failure_row(as_of, reason, f"price.{name}.collector_status"))
                     continue
-                if rows:
+                layout = [r for r in rows if r.metric_key.startswith("layout.")]
+                readings = [r for r in rows if not r.metric_key.startswith("layout.")]
+                if not layout and name in SHAPE_FINGERPRINTED and readings:
+                    layout = [layout_obs(name, as_of, "keys: " + ",".join(
+                        sorted({r.metric_key for r in readings if r.value is not None})))]
+                out.extend(layout)
+                if any(r.value is not None for r in readings):
                     ok.append(name)
-                    out.extend(rows)
+                    out.extend(readings)
                 else:
+                    out.extend(readings)
                     log.info("gpu_prices/%s: no usable prices", name)
                     failed.append(name)
                     out.append(self.failure_row(

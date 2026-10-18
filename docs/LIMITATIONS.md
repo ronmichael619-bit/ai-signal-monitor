@@ -73,10 +73,17 @@ capacity, so the ratio is a fair scarcity proxy — but it is still a price. A
 repricing of the spot market alone could move the availability axis and the
 price axis together and look like a joint signal.
 
-Mitigations, both visible in the output: the Vast.ai listing count (a true
-count, independent of price) carries the heaviest weight, and every state
+Mitigations, all visible in the output: the Vast.ai count (a true count,
+independent of price) carries the heaviest weight, a component that has not
+moved in 30 days is left out rather than pinned at 50, and every state
 transition records which component drove the axis so a false positive can be
 audited afterwards.
+
+In practice, as of October 2026, the list-price spot ratios (Azure, CoreWeave,
+Together preemptible) have not moved at all, so the composite is in effect the
+Vast count alone. That is stated on each card ("dormant components") rather
+than averaged away. List prices in general move rarely: of 54 list-price
+series, 35 did not change once in the first 63 days.
 
 ## Almost nothing here has history
 
@@ -106,11 +113,22 @@ together. They are not a model of the world:
 ## Scrapers rot
 
 Six of the nine price sources are HTML pages with no stability contract, and the
-token volume endpoint is undocumented. They will break. When they do, the
-affected reading becomes a visible gap with a failure reason attached and the
-daily digest names the collector that failed — but a silently *changed* page
-that still parses is the harder case, which is why prices outside a plausible
-band are rejected rather than stored.
+token volume endpoint is undocumented. They will break, and both kinds of
+break have happened:
+
+- **A page that stops parsing** (Nebius, 2026-09-22): the readings become a
+  visible gap, the provider is named as silent in the first lines of the mail
+  after two days, and its last prices are greyed as stale on the dashboard.
+- **A page that changes and still parses** (Together, 2026-09-03): a new column
+  slid every price one term to the left; every number was plausible. Defences
+  now: tables are read by header label, never by position; the commitment
+  curve must not rise with term; every page leaves a layout fingerprint and a
+  change is an error; and the page itself is archived for 120 days so the
+  history can be re-read. Prices outside a plausible band are still rejected.
+
+None of this catches a page that changes its *meaning* without changing its
+shape or breaking an invariant. The fingerprint narrows that gap; it cannot
+close it.
 
 ## Not investment advice
 

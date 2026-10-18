@@ -76,12 +76,14 @@ class TestPictureDigest:
 
     def test_efficiency_is_inverted(self, conn, cfg, as_of):
         """A falling price per token means efficiency IMPROVING, not falling."""
-        from conftest import daily_points, seed_daily
+        from conftest import daily_points
 
         flat = daily_points(as_of - timedelta(days=7), 63, 8.0, 0.0)
         drop = [((as_of - timedelta(days=6 - i)).isoformat(), 8.0 - 0.5 * (i + 1))
                 for i in range(7)]
-        seed_daily(conn, "tokens.price.a/b.output", flat + drop)
+        # Efficiency reads the volume-weighted price, not a median of list prices.
+        for day, value in flat + drop:
+            _signal(conn, date.fromisoformat(day), "token_price_weighted", value)
         rows = alerts._picture_rows(conn, cfg, as_of)
         efficiency = next(r for r in rows if r["label"] == "יעילות")
         assert efficiency["direction"] == "up"

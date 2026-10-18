@@ -95,15 +95,27 @@ class TestCommitmentSpread:
 
 
 class TestGenerationalSpread:
-    def test_median_across_providers(self, conn, cfg, as_of):
+    def test_median_of_per_provider_ratios(self, conn, cfg, as_of):
         seed_daily(conn, "price.b200.vast.ondemand", [(as_of, 6.0)])
         seed_daily(conn, "price.b200.azure.ondemand", [(as_of, 10.0)])
         seed_daily(conn, "price.h100.vast.ondemand", [(as_of, 2.0)])
         seed_daily(conn, "price.h100.azure.ondemand", [(as_of, 6.0)])
         result = _one(signals.spread_newgen_vs_oldgen(conn, cfg, as_of),
                       "spread_newgen_vs_oldgen.b200_over_h100")
-        # medians are 8.0 and 4.0
-        assert result.value == pytest.approx(2.0)
+        # like for like: vast 6/2 = 3.0, azure 10/6 = 1.667, median 2.333
+        assert result.value == pytest.approx((3.0 + 10 / 6) / 2)
+        assert result.inputs["providers_matched"] == 2
+
+    def test_a_provider_quoting_only_the_new_chip_does_not_move_it(self, conn, cfg, as_of):
+        """Crusoe listed B200 alone on 2026-10-16; a ratio of medians moved."""
+        seed_daily(conn, "price.b200.vast.ondemand", [(as_of, 8.0)])
+        seed_daily(conn, "price.h100.vast.ondemand", [(as_of, 4.0)])
+        before = _one(signals.spread_newgen_vs_oldgen(conn, cfg, as_of),
+                      "spread_newgen_vs_oldgen.b200_over_h100").value
+        seed_daily(conn, "price.b200.crusoe.ondemand", [(as_of, 20.0)])
+        after = _one(signals.spread_newgen_vs_oldgen(conn, cfg, as_of),
+                     "spread_newgen_vs_oldgen.b200_over_h100").value
+        assert before == after == pytest.approx(2.0)
 
     def test_no_single_provider_dominates(self, conn, cfg, as_of):
         """Four cheap quotes from one provider must not outvote the median."""

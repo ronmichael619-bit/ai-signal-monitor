@@ -32,11 +32,11 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date
 from typing import Any
 
 from monitor import db
-from monitor.models import Direction, State
+from monitor.models import UNRESOLVED, Direction, State
 
 log = logging.getLogger(__name__)
 
@@ -63,6 +63,8 @@ READINGS: dict[State, str] = {
                         "This is the state that would justify acting on the portfolio.",
     State.MARGIN_COMPRESSION: "Prices down while capacity stays scarce and volume rises: "
                               "providers competing on price over demand that already exists.",
+    State.NO_PATTERN: "All three axes are readable, but the combination is not one of the five "
+                      "defined readings. There is nothing to conclude today -- and nothing missing.",
     State.UNDETERMINED: "At least one axis is missing, stale, or short of history. Two axes "
                         "cannot separate falling demand from arriving supply.",
 }
@@ -89,10 +91,13 @@ class Verdict:
     previous: State | None = None
 
 
-def _axis_from_signal(conn, signal_key: str, name: str, *, invert: bool = False) -> Axis:
+def _axis_from_signal(conn, signal_key: str, name: str, as_of: date, *,
+                      invert: bool = False) -> Axis:
+    # The signal for THIS day. Reading "the latest row" meant a recomputation
+    # of an earlier date (--as-of, --rebuild) quietly used today's signals.
     row = conn.execute(
-        "SELECT * FROM signals_daily WHERE signal_key = ? ORDER BY date DESC LIMIT 1",
-        (signal_key,),
+        "SELECT * FROM signals_daily WHERE signal_key = ? AND date = ?",
+        (signal_key, as_of.isoformat()),
     ).fetchone()
     if row is None:
         return Axis(name, reason=f"signal {signal_key} has never been computed")
@@ -126,13 +131,13 @@ def read_axes(conn, cfg: dict, as_of: date) -> dict[str, Axis]:
     sku = (axes_cfg.get("primary_sku") or "h100")
 
     price = _price_axis(conn, cfg, as_of, sku)
-    availability = _axis_from_signal(conn, f"availability_index.{sku}", "availability")
-    tokens = _axis_from_signal(conn, "token_volume_normalized", "tokens")
+    availability = _axis_from_signal(conn, f"availability_index.{sku}", "availability", as_of)
+    tokens = _axis_from_signal(conn, "token_volume_normalized", "tokens", as_of)
 
     # A mix shift means the token move is an artefact of one model, not demand.
     row = conn.execute(
         "SELECT inputs FROM signals_daily WHERE signal_key = 'token_volume_normalized'"
-        " ORDER BY date DESC LIMIT 1"
+        " AND date = ?", (as_of.isoformat(),),
     ).fetchone()
     if row and tokens.usable:
         import json
@@ -151,17 +156,25 @@ def read_axes(conn, cfg: dict, as_of: date) -> dict[str, Axis]:
 
 
 def _price_axis(conn, cfg: dict, as_of: date, sku: str) -> Axis:
-    """Direction of the neocloud on-demand median for the primary SKU."""
+    """Direction of the chained neocloud on-demand index for the primary SKU.
+
+    Not a cross-provider median: that moved 11% when one scraper broke. See
+    signals.chained_index.
+    """
     from monitor import signals as sig
 
-    points = sig._sku_median_series(conn, sku)
+    rows = sig.price_index_series(conn, cfg, sku, until=as_of, with_meta=True)
+    points = [(d, v) for d, v, _m in rows]
     if not points:
         return Axis("price", reason=f"no {sku.upper()} price history stored")
+    panel = {"providers": rows[-1][2].get("providers"), "linked": rows[-1][2].get("linked"),
+             "index_date": rows[-1][0], "basis": "chained neocloud on-demand index"}
     if not sig._sufficient(points, cfg):
         direction, detail = sig.direction_from(points, as_of, cfg)
         return Axis("price", direction=direction, reason="INSUFFICIENT_HISTORY",
-                    detail={"n_history": len(points), **detail})
+                    detail={"n_history": len(points), **panel, **detail})
     direction, detail = sig.direction_from(points, as_of, cfg)
+    detail = {**panel, **detail}
     if direction is Direction.UNKNOWN:
         return Axis("price", reason=detail.get("reason", "direction unavailable"), detail=detail)
     return Axis("price", direction=direction, usable=True, detail=detail)
@@ -172,7 +185,11 @@ def classify(axes: dict[str, Axis], min_axes: int = 3) -> State:
     if len(usable) < min_axes:
         return State.UNDETERMINED
     key = (axes["price"].direction, axes["availability"].direction, axes["tokens"].direction)
-    return TABLE.get(key, State.UNDETERMINED)
+    if key in TABLE:
+        return TABLE[key]
+    # Every axis readable, no defined reading. When min_axes allows a missing
+    # axis, a non-match is still "cannot see", not "nothing to see".
+    return State.NO_PATTERN if len(usable) == len(axes) else State.UNDETERMINED
 
 
 def evaluate(conn, cfg: dict, as_of: date) -> Verdict:
@@ -190,16 +207,24 @@ def evaluate(conn, cfg: dict, as_of: date) -> Verdict:
         for name, a in axes.items()
     }
 
-    # How many consecutive days, ending today, share this candidate.
+    # How many consecutive evaluated days, ending today, share this candidate.
+    # A missed collection day (machine off) is skipped over rather than
+    # treated as a break, up to `max_gap_days`; longer holes still reset it.
+    max_gap = int(sm_cfg.get("max_gap_days", 1))
     streak = 1
-    for back in range(1, 30):
-        prior = db.state_on(conn, as_of - timedelta(days=back))
-        if prior is None or prior["candidate"] != candidate.value:
+    expected = as_of
+    for prior in conn.execute(
+        "SELECT date, candidate FROM state_daily WHERE date < ? ORDER BY date DESC LIMIT 400",
+        (as_of.isoformat(),),
+    ).fetchall():
+        day = date.fromisoformat(prior["date"])
+        if (expected - day).days - 1 > max_gap or prior["candidate"] != candidate.value:
             break
         streak += 1
+        expected = day
 
     confirmed: State | None = candidate if (
-        candidate is not State.UNDETERMINED and streak >= confirm_days
+        candidate not in UNRESOLVED and streak >= confirm_days
     ) else None
 
     # The previously confirmed state, for transition detection.
@@ -211,7 +236,7 @@ def evaluate(conn, cfg: dict, as_of: date) -> Verdict:
     previous = State(previous_row["confirmed"]) if previous_row else None
 
     usable_count = sum(1 for a in axes.values() if a.usable)
-    confidence = 0.0 if candidate is State.UNDETERMINED else min(
+    confidence = 0.0 if candidate in UNRESOLVED else min(
         1.0, (usable_count / 3) * min(streak / confirm_days, 1.0)
     )
 

@@ -8,6 +8,8 @@
 data/*.db
 data/run.log
 data/cache/
+data/pages/
+data/backup/
 data/run.lock
 data/heartbeat.json
 data/*.db-wal

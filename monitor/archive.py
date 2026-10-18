@@ -49,12 +49,21 @@ def write_daily_text(conn, cfg: dict, as_of: date) -> Path:
 
 def _history_rows(conn, cfg: dict, as_of: date, days: int) -> list[dict]:
     """Recompute the four dimensions for each of the last `days` days."""
+    # Days on which a collection actually ran. Without this, a day the machine
+    # was off borrowed the previous day's numbers through the staleness window
+    # and appeared as a real row -- 10-09 and 10-10 repeated 10-08 exactly.
+    collected = {r["day"] for r in conn.execute(
+        "SELECT DISTINCT substr(ts,1,10) AS day FROM raw_observations"
+        " WHERE metric_key LIKE 'price.%' AND value IS NOT NULL AND substr(ts,1,10) >= ?",
+        ((as_of - timedelta(days=days)).isoformat(),))}
     out = []
     for offset in range(days):
         day = as_of - timedelta(days=offset)
+        # A day with nothing collected is skipped rather than shown -- the gap
+        # is real, and a row would imply we looked.
+        if day.isoformat() not in collected:
+            continue
         rows = {r["label"]: r for r in _picture_rows(conn, cfg, day)}
-        # A day with nothing collected is skipped rather than shown as a row of
-        # dashes -- the gap is real, and an empty row would imply we looked.
         if all(r.get("direction") == "unknown" and r.get("text") == "אין נתון"
                for r in rows.values()):
             continue

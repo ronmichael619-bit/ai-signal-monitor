@@ -45,11 +45,16 @@ class TestClassificationTable:
     def test_spec_table(self, price, scarcity, tokens, expected):
         assert states.classify(_axes(price, scarcity, tokens)) is expected
 
-    def test_combination_outside_the_table_is_undetermined(self):
+    def test_combination_outside_the_table_is_no_pattern(self):
         # Price up, capacity abundant, tokens down is not one of the five
-        # readings; inventing a sixth would be worse than saying nothing.
+        # readings; inventing a sixth would be worse than saying nothing. But
+        # every axis is readable, so it is "nothing to conclude", not "cannot see".
         assert states.classify(
-            _axes(Direction.UP, Direction.DOWN, Direction.DOWN)) is State.UNDETERMINED
+            _axes(Direction.UP, Direction.DOWN, Direction.DOWN)) is State.NO_PATTERN
+
+    def test_no_pattern_with_a_missing_axis_is_still_undetermined(self):
+        axes = _axes(Direction.UP, Direction.DOWN, Direction.DOWN, usable=(True, True, False))
+        assert states.classify(axes, min_axes=2) is State.UNDETERMINED
 
     def test_demand_crack_and_supply_wave_are_not_confused(self):
         """Both have falling prices; only the token axis separates them."""

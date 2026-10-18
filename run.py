@@ -7,6 +7,9 @@
     python run.py --list-sources   which collectors are live, and why not
     python run.py --as-of DATE     recompute for an earlier date
     python run.py --no-email       do everything except send
+    python run.py --rebuild        recompute every stored day from raw, oldest
+                                   first (after a parser fix or a relabelling)
+    python run.py --force          run even if a run finished minutes ago
 
 Exit code is 0 when the run completed, even if individual collectors failed --
 their status is recorded and surfaced. A non-zero exit means the run itself
@@ -133,6 +136,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--source", action="append", default=[])
     parser.add_argument("--timeout-minutes", type=int, default=25,
                         help="abort the run after this long (0 disables)")
+    parser.add_argument("--rebuild", action="store_true",
+                        help="re-derive every stored day: full normalisation, then "
+                             "signals, states and quality day by day")
+    parser.add_argument("--force", action="store_true",
+                        help="run even if the last collection was moments ago")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args(argv)
 
@@ -180,9 +188,67 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if sent else 1
 
     log.info("run start: as_of=%s", as_of)
-    guard.claim_lock()
+    if not guard.claim_lock():
+        # Another run is mid-flight. It will write everything this one would.
+        return 0
+    try:
+        return _run(args, config, env, collectors, as_of)
+    finally:
+        guard.release_lock()
+
+
+def _recent_collection(conn, minutes: int) -> str | None:
+    """Finish time of a GPU collection within the last `minutes`, if any.
+
+    Three triggers (22:00, every four hours, and logon) mean a fresh boot an
+    hour after a run starts another. The scrapers are polite by design; a page
+    fetched an hour ago has nothing new to say.
+    """
+    row = conn.execute(
+        "SELECT MAX(finished_at) AS last FROM collector_runs"
+        " WHERE collector = 'gpu_prices' AND status IN ('ok', 'partial')"
+    ).fetchone()
+    if not row or not row["last"]:
+        return None
+    from datetime import timezone
+
+    last = datetime.fromisoformat(row["last"])
+    age = (datetime.now(timezone.utc) - last).total_seconds() / 60
+    return row["last"] if age < minutes else None
+
+
+def rebuild(conn, config: dict[str, Any], as_of: date) -> int:
+    """Recompute the derived layers for every stored day, oldest first.
+
+    Order matters: a state's streak reads the days before it, so each day is
+    evaluated only after all earlier days are. Every read in the signal layer
+    is bounded by the day being computed, so no day sees its future.
+    """
+    from monitor import quality, signals, states
+
+    collect.normalize_daily(conn, as_of, full=True)
+    days = [r["date"] for r in conn.execute(
+        "SELECT DISTINCT date FROM metrics_daily WHERE (metric_key LIKE 'price.%'"
+        " OR metric_key LIKE 'tokens.volume.%') AND value IS NOT NULL AND date <= ?"
+        " ORDER BY date", (as_of.isoformat(),))]
+    for table in ("signals_daily", "state_daily", "state_transitions", "quality_issues"):
+        conn.execute(f"DELETE FROM {table}")
+    conn.commit()
+    for i, day_iso in enumerate(days, 1):
+        day = date.fromisoformat(day_iso)
+        guard.heartbeat(f"rebuild {day_iso}")
+        signals.compute_all(conn, config, day)
+        states.evaluate(conn, config, day)
+        quality.evaluate(conn, config, day)
+        if i % 10 == 0 or i == len(days):
+            log.info("rebuild: %d/%d days (%s)", i, len(days), day_iso)
+    return len(days)
+
+
+def _run(args, config, env, collectors, as_of: date) -> int:
     if args.timeout_minutes:
-        guard.start_watchdog(args.timeout_minutes)
+        guard.start_watchdog(args.timeout_minutes if not args.rebuild
+                             else max(args.timeout_minutes, 90))
     db_path = Path(env.get("MONITOR_DB_PATH") or (ROOT / "data" / "monitor.db"))
     statuses: dict[str, str] = {}
 
@@ -191,11 +257,24 @@ def main(argv: list[str] | None = None) -> int:
             log.info("database %s (schema v%s)", db_path,
                      conn.execute("SELECT MAX(version) v FROM schema_version").fetchone()["v"])
 
+            min_gap = int(((config.get("collect") or {}).get("min_interval_minutes")) or 0)
+            if (not args.no_collect and not args.force and not args.rebuild
+                    and as_of == date.today() and min_gap):
+                last = _recent_collection(conn, min_gap)
+                if last:
+                    log.info("collection finished at %s, under %d minutes ago -- nothing new "
+                             "to fetch; use --force to run anyway", last, min_gap)
+                    return 0
+
             if not args.no_collect:
                 guard.heartbeat("collect")
                 statuses = collect.collect_all(conn, collectors, as_of)
             guard.heartbeat("normalize")
-            collect.normalize_daily(conn, as_of)
+            if args.rebuild:
+                n = rebuild(conn, config, as_of)
+                log.info("rebuild: %d day(s) re-derived from raw", n)
+            else:
+                collect.normalize_daily(conn, as_of)
 
             if args.collect_only:
                 log.info("collect-only: stopping before the signal layer")
@@ -221,6 +300,14 @@ def main(argv: list[str] | None = None) -> int:
                          verdict.days_in_state)
             except ImportError:
                 log.warning("states module not available yet -- skipping")
+
+            try:
+                from monitor import quality
+
+                guard.heartbeat("quality")
+                quality.evaluate(conn, config, as_of)
+            except Exception as exc:  # noqa: BLE001 -- the checks must never stop the run
+                log.warning("quality checks failed: %s: %s", type(exc).__name__, exc)
 
             try:
                 from monitor import dashboard
@@ -259,7 +346,6 @@ def main(argv: list[str] | None = None) -> int:
         log.info("collector summary: %s",
                  ", ".join(f"{k}={v}" for k, v in sorted(statuses.items())))
     guard.heartbeat("complete")
-    guard.release_lock()
     log.info("run complete at %s", datetime.now().isoformat(timespec="seconds"))
     return 0
 

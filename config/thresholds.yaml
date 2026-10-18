@@ -27,21 +27,32 @@ axes:
   lookback_days: 7
 
   price:
-    # Which signal drives the price axis. The neocloud on-demand median is the
-    # rate an inference operator actually pays, so it leads the others.
-    primary: "price.h100.neocloud_median"
+    # The price axis is a chain-linked index of on-demand prices over this
+    # tier (signals.chained_index), not a cross-provider median. The median
+    # moved 11% on 2026-09-23 because one scraper broke; an index linked
+    # through the providers quoted on both days cannot move when one leaves.
+    # The neocloud tier is the rate an inference operator actually pays.
+    tier: neocloud
+    # A provider's previous quote still links the chain if it is at most this
+    # old, so a missed day does not drop a real price change.
+    link_gap_days: 4
   availability:
-    # Weighting for the composite. The Vast.ai listing count is the only input
-    # that is a true count rather than a price, so it carries the most weight;
-    # the spot ratios are scarcity revealed through price and are therefore
+    # Weighting for the composite. The Vast.ai count is the only input that is
+    # a true count rather than a price, so it carries the most weight; the
+    # spot ratios are scarcity revealed through price and are therefore
     # partially correlated with the price axis (see docs/FEASIBILITY.md 0.1).
     weights:
       listings_vast: 0.50
       spot_ratio_azure: 0.20
       spot_ratio_coreweave: 0.20
+      # Nebius stopped publishing a preemptible rate on 2026-09-22 (it now
+      # quotes a "from $X" spot floor); this weight applies to old data only.
       preemptible_ratio_nebius: 0.10
-  tokens:
-    primary: "tokens.volume_total"
+      preemptible_ratio_together: 0.10
+    # A component that has not moved in this many days is left out instead of
+    # sitting at its 50th percentile. Azure and CoreWeave spot did not move
+    # once in the first two months and held 40% of the H100 weight at 50.
+    info_window_days: 30
 
 state_machine:
   # SPEC: a state must persist before it is actionable. Three days survives a
@@ -50,6 +61,9 @@ state_machine:
   # Below this many usable axes the state is UNDETERMINED. The SPEC is explicit
   # that two axes are not enough to separate demand from supply.
   min_axes: 3
+  # Days with no evaluation at all (machine off) that a streak may skip over.
+  # A longer hole resets it; one missed day no longer erases a real turn.
+  max_gap_days: 1
 
 signals:
   spread_spot_vs_reserved:
@@ -66,11 +80,17 @@ signals:
     alert_percentile_low: 10
   token_volume_normalized:
     alert_percentile_low: 10
-    # If a single model or app accounts for more than this share of the day's
-    # change, the move is a mix shift and is flagged rather than read as demand.
-    # Measured: one app on OpenRouter runs ~1.5T tokens/day, so this is a live
-    # risk, not a hypothetical.
+    # A move is a mix shift when one model accounts for at least this share of
+    # the GROSS change over the lookback (sum of absolute per-model changes)
+    # AND the platform would read a different direction without it. The first
+    # version divided by the net change, which exploded on quiet days and
+    # flagged 56 of 64 days. Measured: one app on OpenRouter runs ~1.5T
+    # tokens/day, so concentration is a live risk, not a hypothetical.
     mix_shift_share: 0.40
+    # A day whose total sits more than this far from the median of the seven
+    # days before it is quarantined: kept and shown, but left out of every
+    # distribution. 2026-08-31 read 9.6T between 2.6T and 2.8T.
+    outlier_pct: 50
   implied_token_revenue:
     # Volume rising while implied revenue falls is margin compression under
     # strong demand -- easy to miss, so it gets its own threshold.
@@ -108,3 +128,22 @@ alerts:
       - DEMAND_CRACK
       - DEMAND_TIGHTENING
       - MARGIN_COMPRESSION
+
+collect:
+  # Three triggers (22:00, every four hours, and logon) mean a fresh boot an
+  # hour after a run starts another. A run that finds a GPU collection newer
+  # than this exits at once. Vast readings now carry their real time and the
+  # daily value is the median of the day's reads, so runs further apart than
+  # this still add information. `python run.py --force` overrides.
+  min_interval_minutes: 150
+
+quality:
+  # A provider that has returned no price for this many days is an error, named
+  # in the first lines of the daily mail -- not "partial, 1 of 57 failed".
+  provider_error_days: 2
+  # How long a page-structure change stays flagged after it is first seen.
+  layout_alert_days: 3
+  # OpenRouter's completed-day panel has carried 450-490 models since August.
+  min_openrouter_models: 400
+  # Days without a completed token-volume day before it is an error.
+  token_lag_days: 2

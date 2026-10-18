@@ -31,7 +31,15 @@ class State(str, enum.Enum):
     SUPPLY_WAVE = "SUPPLY_WAVE"
     DEMAND_CRACK = "DEMAND_CRACK"
     MARGIN_COMPRESSION = "MARGIN_COMPRESSION"
+    # All three axes are readable, but together they match none of the five
+    # readings. Distinct from UNDETERMINED, which means an axis is missing:
+    # "nothing to conclude" and "cannot see" call for different responses.
+    NO_PATTERN = "NO_PATTERN"
     UNDETERMINED = "UNDETERMINED"
+
+
+#: States that are never confirmed and never alert.
+UNRESOLVED = frozenset({State.NO_PATTERN, State.UNDETERMINED})
 
 
 class Direction(str, enum.Enum):

@@ -125,6 +125,32 @@ MIGRATIONS: list[tuple[int, str]] = [
         );
         """,
     ),
+    (
+        2,
+        # metrics_daily is keyed (date, metric_key), but every signal reads it by
+        # metric_key. Without this index each per-series read was a full scan, and
+        # the signal step took close to two minutes a run.
+        """
+        CREATE INDEX IF NOT EXISTS idx_metrics_key_date ON metrics_daily (metric_key, date);
+        CREATE INDEX IF NOT EXISTS idx_signals_key_date ON signals_daily (signal_key, date);
+        CREATE INDEX IF NOT EXISTS idx_raw_fetched ON raw_observations (fetched_at);
+
+        CREATE TABLE IF NOT EXISTS kv (
+            key        TEXT PRIMARY KEY,
+            value      TEXT,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS quality_issues (
+            date      TEXT NOT NULL,
+            check_key TEXT NOT NULL,
+            subject   TEXT NOT NULL,
+            severity  TEXT NOT NULL,
+            detail    TEXT,
+            PRIMARY KEY (date, check_key, subject)
+        );
+        """,
+    ),
 ]
 
 
@@ -258,6 +284,42 @@ def upsert_signals(conn: sqlite3.Connection, signals: Iterable[Signal]) -> int:
     return len(rows)
 
 
+def kv_get(conn: sqlite3.Connection, key: str) -> str | None:
+    row = conn.execute("SELECT value FROM kv WHERE key = ?", (key,)).fetchone()
+    return row["value"] if row else None
+
+
+def kv_set(conn: sqlite3.Connection, key: str, value: str) -> None:
+    conn.execute(
+        "INSERT INTO kv (key, value, updated_at) VALUES (?,?,?)"
+        " ON CONFLICT (key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+        (key, value, _iso(datetime.now(timezone.utc))),
+    )
+    conn.commit()
+
+
+def replace_quality_issues(conn: sqlite3.Connection, day: date,
+                           issues: Iterable[dict[str, Any]]) -> int:
+    """Today's issues replace today's previous set; earlier days are history."""
+    conn.execute("DELETE FROM quality_issues WHERE date = ?", (_iso(day),))
+    rows = [(_iso(day), i["check"], i["subject"], i["severity"],
+             json.dumps(i.get("detail") or {}, ensure_ascii=False, sort_keys=True, default=str))
+            for i in issues]
+    conn.executemany(
+        "INSERT OR REPLACE INTO quality_issues (date, check_key, subject, severity, detail)"
+        " VALUES (?,?,?,?,?)", rows)
+    conn.commit()
+    return len(rows)
+
+
+def quality_issues_on(conn: sqlite3.Connection, day: date) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT * FROM quality_issues WHERE date = ?"
+        " ORDER BY CASE severity WHEN 'error' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END,"
+        " check_key, subject", (_iso(day),),
+    ).fetchall()
+
+
 def record_run(conn: sqlite3.Connection, collector: str, started_at: datetime,
                status: str, rows: int = 0, message: str = "") -> None:
     conn.execute(
@@ -332,10 +394,20 @@ def raw_on_day(conn: sqlite3.Connection, pattern: str, day: date) -> list[sqlite
     ).fetchall()
 
 
-def daily_series(conn: sqlite3.Connection, metric_key: str) -> list[tuple[str, float]]:
+def _until(day: date | str | None) -> str:
+    """Upper date bound for reads. Recomputing an earlier day must not see the
+    days after it, or a rebuilt history quietly uses the future."""
+    if day is None:
+        return "9999-12-31"
+    return day if isinstance(day, str) else day.isoformat()
+
+
+def daily_series(conn: sqlite3.Connection, metric_key: str,
+                 until: date | str | None = None) -> list[tuple[str, float]]:
     rows = conn.execute(
-        "SELECT date, value FROM metrics_daily WHERE metric_key = ? AND value IS NOT NULL ORDER BY date",
-        (metric_key,),
+        "SELECT date, value FROM metrics_daily WHERE metric_key = ? AND value IS NOT NULL"
+        " AND date <= ? ORDER BY date",
+        (metric_key, _until(until)),
     ).fetchall()
     return [(r["date"], r["value"]) for r in rows]
 
@@ -348,10 +420,12 @@ def daily_keys_like(conn: sqlite3.Connection, pattern: str) -> list[str]:
     return [r["metric_key"] for r in rows]
 
 
-def signal_series(conn: sqlite3.Connection, signal_key: str) -> list[tuple[str, float]]:
+def signal_series(conn: sqlite3.Connection, signal_key: str,
+                  until: date | str | None = None) -> list[tuple[str, float]]:
     rows = conn.execute(
-        "SELECT date, value FROM signals_daily WHERE signal_key = ? AND value IS NOT NULL ORDER BY date",
-        (signal_key,),
+        "SELECT date, value FROM signals_daily WHERE signal_key = ? AND value IS NOT NULL"
+        " AND date <= ? ORDER BY date",
+        (signal_key, _until(until)),
     ).fetchall()
     return [(r["date"], r["value"]) for r in rows]
 
@@ -384,7 +458,8 @@ def failed_collectors(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     return [r for r in last_runs(conn) if r["status"] in ("failed", "partial")]
 
 
-def daily_sum_by_date(conn: sqlite3.Connection, pattern: str) -> list[tuple[str, float]]:
+def daily_sum_by_date(conn: sqlite3.Connection, pattern: str,
+                      until: date | str | None = None) -> list[tuple[str, float]]:
     """Total across every series matching `pattern`, per day, in one query.
 
     Fetching each series separately meant ~830 round trips per day rendered,
@@ -393,18 +468,20 @@ def daily_sum_by_date(conn: sqlite3.Connection, pattern: str) -> list[tuple[str,
     """
     rows = conn.execute(
         "SELECT date, SUM(value) AS total FROM metrics_daily"
-        " WHERE metric_key LIKE ? AND value IS NOT NULL GROUP BY date ORDER BY date",
-        (pattern,),
+        " WHERE metric_key LIKE ? AND value IS NOT NULL AND date <= ?"
+        " GROUP BY date ORDER BY date",
+        (pattern, _until(until)),
     ).fetchall()
     return [(r["date"], r["total"]) for r in rows]
 
 
-def daily_values_by_date(conn: sqlite3.Connection, pattern: str) -> dict[str, list[float]]:
+def daily_values_by_date(conn: sqlite3.Connection, pattern: str,
+                         until: date | str | None = None) -> dict[str, list[float]]:
     """Every value per day for series matching `pattern`, for medians."""
     rows = conn.execute(
         "SELECT date, value FROM metrics_daily"
-        " WHERE metric_key LIKE ? AND value IS NOT NULL ORDER BY date",
-        (pattern,),
+        " WHERE metric_key LIKE ? AND value IS NOT NULL AND date <= ? ORDER BY date",
+        (pattern, _until(until)),
     ).fetchall()
     out: dict[str, list[float]] = {}
     for row in rows:
@@ -412,12 +489,13 @@ def daily_values_by_date(conn: sqlite3.Connection, pattern: str) -> dict[str, li
     return out
 
 
-def daily_values_by_key(conn: sqlite3.Connection, pattern: str) -> dict[str, list[tuple[str, float]]]:
+def daily_values_by_key(conn: sqlite3.Connection, pattern: str,
+                        until: date | str | None = None) -> dict[str, list[tuple[str, float]]]:
     """{metric_key: [(date, value)]} for series matching `pattern`, one query."""
     rows = conn.execute(
         "SELECT metric_key, date, value FROM metrics_daily"
-        " WHERE metric_key LIKE ? AND value IS NOT NULL ORDER BY metric_key, date",
-        (pattern,),
+        " WHERE metric_key LIKE ? AND value IS NOT NULL AND date <= ? ORDER BY metric_key, date",
+        (pattern, _until(until)),
     ).fetchall()
     out: dict[str, list[tuple[str, float]]] = {}
     for row in rows:

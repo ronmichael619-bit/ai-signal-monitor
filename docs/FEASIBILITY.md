@@ -7,6 +7,18 @@ observed today unless marked *(verified in production)*, which means it ran dail
 
 **Read the two red flags first** (§0). They change what this system can honestly claim.
 
+> **Addendum 2026-10-18 — two layout changes observed in production.**
+> Together (A.2) now serves a fifth price column, "Preemptible Compute", in front
+> of on-demand, and the short reserved term reads "3-30 days" instead of
+> "7-30 days". Headers now:
+> `Hardware | Preemptible Compute / Pay as you go | ON-Demand / Pay as you go |
+> Reserved / 3-30 days | 31-90 | 91-180 | 181+`. Nebius (A.4) split its table
+> into "NVIDIA GPU Instances" (on-demand, `GPU-hour`) and "Preemptible NVIDIA GPU
+> Instances" (`Spot price, GPU-hour*`, quoted "from $X" — a floor, not a
+> clearing price), and raised its on-demand list (H100 $3.85 → $4.50). Both
+> parsers now read by header; the affected Together history was relabelled by
+> `scripts/fix_together_column_shift.py`.
+
 ---
 
 ## 0. Two findings that constrain the design

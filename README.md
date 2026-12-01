@@ -273,6 +273,30 @@ absolute per-model changes) **and** the platform would read a different
 direction without that model. The first version divided by the *net* change,
 which is near zero on a quiet day, and disabled the axis on 56 of 64 days.
 
+## Interpretation: the fact pack
+
+The rules above answer "is today unusual?"; they cannot connect a slow trend
+or say why prices rise while the stocks that sell them fall. That reading is
+written by a language model, from numbers computed here:
+
+1. `python scripts/analysis.py facts` -- `monitor/analysis.py` builds a fact
+   pack (`output/analysis/facts_<date>.json`, ~25 KB): every metric with its
+   trend over 7, 28 and 84 days; the price board (each provider's current
+   price per GPU and leg, and the price 28 days earlier); repricings;
+   equities; data-quality issues; limitations. Every number is computed and
+   rounded by code. GitHub publishes it after every run as
+   `latest/facts.json` on the `reports` branch (see Scheduling).
+2. The daily neocloud brief, a Claude Cowork routine, reads that file every
+   morning and interprets it, with a weekly section on Sundays. It does the
+   news, financing and valuation work; the monitor does the numbers.
+3. `python scripts/analysis.py check <md>` lists every number in a text that
+   the pack does not contain (dates must be YYYY-MM-DD; model names are not
+   numbers). `publish <md>` also renders the checked text as an RTL page.
+
+The model never sets a state or triggers an alert. Each dated fact pack stays
+on the `reports` branch, so a reading can be checked later against what was
+known at the time.
+
 ## Data quality
 
 `monitor/quality.py` runs after the state machine and writes `quality_issues`,
@@ -320,26 +344,50 @@ carry real history and `basket_relative` works immediately.
 
 ## Scheduling
 
-**What runs today:** a local Windows task, `AISignalMonitor`
-(`scheduling/register_task.py`), with three triggers — 22:00, every four hours
-from 07:00, and three minutes after logon — because the machine is not
-reliably awake at any one time. Two rules keep that from multiplying work:
+**Where it runs:** GitHub Actions, in the public repository
+`ronmichael619-bit/ai-signal-monitor` (`.github/workflows/daily.yml`), four
+times a day at 04:17, 10:17, 16:17 and 22:17 UTC. No home computer needs to be
+on. Each run:
+
+1. runs the tests, then restores the database from the `monitor-db` release
+   (`monitor.db.gz`; it refuses to start from an empty history) and the page
+   archive from the Actions cache;
+2. runs `python run.py --no-email` and `python scripts/analysis.py facts`;
+3. stores the database back. The copy it replaces stays as
+   `monitor-prev.db.gz`; a database that shrank or fails `PRAGMA quick_check`
+   is not stored;
+4. commits the results to the `reports` branch (`scripts/build_reports.py`):
+   `latest/facts.json`, `latest/daily.txt`, `latest/snapshot.json`, the
+   dashboard pages, `latest/meta.json` (each collector's last result), and one
+   dated fact pack per day under `facts/`.
+
+The daily neocloud brief reads
+`https://raw.githubusercontent.com/ronmichael619-bit/ai-signal-monitor/reports/latest/facts.json`
+instead of collecting prices itself. Nothing is mailed from GitHub.
+
+The repository is public. The code, the database and the reports hold only
+public data (price lists, OpenRouter token counts, stock closes), and no
+secrets are needed. The page archive holds copies of third-party pages, so it
+lives in the Actions cache, not in the public release.
+
+To run it by hand: Actions, then daily-signal-run, then Run workflow. Tick
+"force" to collect within 150 minutes of the previous run.
+
+**Locally:** `python run.py`, `run.bat` or `make run` still work against a
+local `data/monitor.db`, for debugging. To get the current database:
+`gh release download monitor-db --repo ronmichael619-bit/ai-signal-monitor --pattern monitor.db.gz`,
+then gunzip it into `data/`. Keep the old Windows task `AISignalMonitor`
+(`scheduling/register_task.py`) disabled: two collectors writing two databases
+drift apart.
+
+Two rules hold wherever it runs:
 
 - **One run at a time.** The lock in `data/run.lock` is created atomically; a
   run that finds a live run younger than 40 minutes stands down and exits 0.
-  (Before this, overlapping runs ran in parallel — every log line and toast
-  doubled, and the output files collided.) An older one is presumed wedged
-  and is terminated.
+  An older one is presumed wedged and is terminated. On GitHub the workflow's
+  concurrency group does the same.
 - **No pointless re-collection.** A run that finds a GPU collection newer than
   `collect.min_interval_minutes` (150) exits at once; `--force` overrides.
-
-The repository has no remote, so the GitHub Actions workflow
-(`.github/workflows/daily.yml`, 19:00 UTC, database carried as a release asset)
-is **not** running. It is the better option if the machine is often off at
-night — push to a **private** repository to enable it; the database and your
-contact address are in it. Run one or the other, not both.
-
-`run.bat` and `make run` remain for local debugging.
 
 ## Adding a collector
 
@@ -381,6 +429,10 @@ monitor/collectors/htmltable.py  header-aware HTML table reader
 monitor/alerts.py          digest and urgent, in Hebrew
 monitor/notify.py          Notifier interface; email + file fallback
 monitor/dashboard.py       Hebrew RTL dashboard
+monitor/analysis.py        the fact pack and the number check
+scripts/analysis.py        facts / check / publish
+scripts/build_reports.py   assembles the reports branch after each run
+.github/workflows/daily.yml  the scheduled run on GitHub
 docs/FEASIBILITY.md        what each source actually offers, probed
 docs/LIMITATIONS.md        what this system cannot see — read it
 ```

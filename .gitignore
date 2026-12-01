@@ -19,5 +19,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
-# The outbox is a local fallback for when no channel is configured.
-output/outbox/
+# Everything under output/ is regenerated on every run. On GitHub the daily
+# results are published to the "reports" branch instead (see
+# .github/workflows/daily.yml), so the code branch carries no outputs.
+output/

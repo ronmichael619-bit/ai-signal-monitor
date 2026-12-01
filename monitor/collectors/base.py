@@ -27,7 +27,7 @@ log = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT = 30.0
 USER_AGENT = (
-    "ai-signal-monitor/0.1 (personal research)"
+    "ai-signal-monitor/0.2 (personal research)"
 )
 BROWSER_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "

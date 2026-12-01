@@ -1,37 +1,52 @@
-# Runs on GitHub's servers. Nothing here depends on your computer being on.
+# Runs on GitHub's servers, four times a day. Nothing here depends on a home
+# computer being on.
 #
-# Persistence note: the database is carried between runs as a Release asset,
-# NOT committed to the repository. Git stores a full copy of a binary on every
-# commit, and this file grows ~1.6 MB a day -- committing it daily would push
-# the repository past a gigabyte within a couple of months. A release asset is
-# overwritten in place, so history stays flat and the code repo stays small.
+# What persists between runs, and where:
+#   database      Release "monitor-db", asset monitor.db.gz, replaced on every
+#                 run. The copy it replaces is kept as monitor-prev.db.gz, so a
+#                 failed upload cannot lose the history. Not in git: git keeps a
+#                 full copy of a binary on every commit.
+#   page archive  data/pages, in the Actions cache. It holds full copies of the
+#                 providers' pricing pages, so it stays out of the public release.
+#   results       Committed to the "reports" branch after every run. The daily
+#                 neocloud brief reads latest/facts.json from there.
 
 name: daily-signal-run
 
 on:
   schedule:
-    # 19:00 UTC = 22:00 Israel time during IDT, after the US close.
-    # GitHub cron drifts an hour in winter; use "0 20 * * *" for IST.
-    - cron: "0 19 * * *"
-  workflow_dispatch: {}      # lets you run it by hand from the Actions tab
+    # 04:17 UTC = 06:17 in Israel in winter, 07:17 in summer: ahead of the
+    # 08:46 brief. Odd minutes, because GitHub delays runs queued on the hour.
+    - cron: "17 4,10,16,22 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Collect even if a collection ran in the last 150 minutes"
+        type: boolean
+        default: false
 
 permissions:
-  contents: write            # needed to update the release asset
+  contents: write            # replace the release asset, push the reports branch
 
 concurrency:
   group: daily-signal-run
   cancel-in-progress: false
 
+env:
+  TZ: Asia/Jerusalem         # the history's days are Israeli calendar days
+  PYTHONUTF8: "1"
+  GH_TOKEN: ${{ github.token }}
+
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
           cache: pip
 
       - name: Install dependencies
@@ -41,45 +56,108 @@ jobs:
         # The maths must hold even when a scraper has rotted.
         run: python -m pytest tests/ -q
 
-      - name: Restore the database from the previous run
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Restore the database
         run: |
           mkdir -p data
-          # First ever run has no release yet; starting empty is correct.
-          if gh release download monitor-db --pattern monitor.db --dir data --clobber 2>/dev/null; then
-            echo "restored $(du -h data/monitor.db | cut -f1) of history"
+          if gh release download monitor-db --pattern monitor.db.gz --output data/restored.db.gz --clobber; then
+            echo "restored the current copy"
+          elif gh release download monitor-db --pattern monitor-prev.db.gz --output data/restored.db.gz --clobber; then
+            echo "::warning::monitor.db.gz is missing; restored the previous copy"
           else
-            echo "no previous database found -- starting fresh"
+            echo "::error::No database on the monitor-db release. Refusing to start from an empty history."
+            exit 1
+          fi
+          gunzip -c data/restored.db.gz > data/monitor.db
+          python - <<'EOF'
+          import os, sqlite3
+          c = sqlite3.connect("data/monitor.db")
+          assert c.execute("PRAGMA quick_check").fetchone()[0] == "ok", "restored database is corrupt"
+          rows = c.execute("SELECT COUNT(*) FROM raw_observations").fetchone()[0]
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"RESTORED_ROWS={rows}\n")
+          print(f"restored {rows} raw observations, {os.path.getsize('data/monitor.db') >> 20} MB")
+          EOF
+
+      - name: Restore the page archive
+        uses: actions/cache/restore@v4
+        with:
+          path: data/pages
+          key: pages-${{ github.run_id }}
+          restore-keys: pages-
+
+      - name: Collect, derive, evaluate
+        id: collect
+        env:
+          FORCE: ${{ inputs.force }}
+        # run.py exits 0 when single collectors fail, by design: one dead page
+        # must not stop the rest. Each collector's result is in latest/meta.json.
+        run: |
+          if [ "$FORCE" = "true" ]; then
+            python run.py --no-email --force
+          else
+            python run.py --no-email
           fi
 
-      - name: Collect, derive, evaluate, notify
-        env:
-          SMTP_HOST: ${{ secrets.SMTP_HOST }}
-          SMTP_PORT: ${{ secrets.SMTP_PORT }}
-          SMTP_USER: ${{ secrets.SMTP_USER }}
-          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
-          SILICONDATA_API_KEY: ${{ secrets.SILICONDATA_API_KEY }}
-        # run.py exits 0 on partial collector failure by design, so one dead
-        # page neither fails the workflow nor suppresses the daily mail.
-        run: python run.py
+      - name: Build the fact pack
+        id: facts
+        run: python scripts/analysis.py facts
 
-      - name: Compact and store the database
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Store the database
+        if: ${{ !cancelled() && steps.collect.outcome == 'success' }}
         run: |
-          python -c "import sqlite3; c=sqlite3.connect('data/monitor.db'); c.execute('VACUUM'); c.close()"
-          gh release view monitor-db >/dev/null 2>&1 || \
-            gh release create monitor-db --title "database" \
-              --notes "Carries collection history between runs. Overwritten daily."
-          gh release upload monitor-db data/monitor.db --clobber
-          echo "stored $(du -h data/monitor.db | cut -f1)"
+          python - <<'EOF'
+          import os, sqlite3, sys
+          c = sqlite3.connect("data/monitor.db")
+          assert c.execute("PRAGMA quick_check").fetchone()[0] == "ok", "database is corrupt; not storing it"
+          rows = c.execute("SELECT COUNT(*) FROM raw_observations").fetchone()[0]
+          before = int(os.environ["RESTORED_ROWS"])
+          if rows < before:
+              sys.exit(f"database shrank from {before} to {rows} raw observations; not storing it")
+          c.execute("VACUUM")
+          c.close()
+          print(f"{rows} raw observations (+{rows - before})")
+          EOF
+          gzip -c data/monitor.db > data/monitor.db.gz
+          cp data/restored.db.gz data/monitor-prev.db.gz
+          gh release upload monitor-db data/monitor-prev.db.gz --clobber
+          gh release upload monitor-db data/monitor.db.gz --clobber
+          echo "stored $(du -h data/monitor.db.gz | cut -f1) compressed"
 
-      - name: Publish the dashboard
+      - name: Save the page archive
+        if: ${{ !cancelled() && hashFiles('data/pages/**') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: data/pages
+          key: pages-${{ github.run_id }}
+
+      - name: Publish to the reports branch
+        if: ${{ !cancelled() && steps.facts.outcome == 'success' }}
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin reports >/dev/null 2>&1; then
+            git fetch --depth=1 origin reports
+            git worktree add --detach ../reports FETCH_HEAD
+          else
+            git worktree add --detach ../reports
+            git -C ../reports checkout -q --orphan reports-root
+            git -C ../reports rm -rfq .
+          fi
+          python scripts/build_reports.py --out ../reports
+          cd ../reports
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing new to publish"
+            exit 0
+          fi
+          git commit -qm "reports: $(date +%F) run ${GITHUB_RUN_NUMBER}"
+          git push -q origin HEAD:refs/heads/reports
+
+      - name: Keep the run log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dashboard-${{ github.run_number }}
-          path: output/
-          retention-days: 30
+          name: run-log-${{ github.run_number }}
+          path: data/run.log
+          retention-days: 14
+          if-no-files-found: ignore

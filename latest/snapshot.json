@@ -1,0 +1,190 @@
+{
+  "as_of": "2026-12-01",
+  "generated_at": "2026-12-01T13:19:08",
+  "state": {
+    "date": "2026-12-01",
+    "candidate": "NO_PATTERN",
+    "confirmed": null,
+    "days_in_state": 35,
+    "confidence": 0.0,
+    "axes": "{\"availability\": {\"date\": \"2026-12-01\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 67.6241731632412}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"up\", \"index_date\": \"2026-12-01\", \"latest\": 4.4594817227295716, \"latest_date\": \"2026-12-01\", \"linked\": [\"coreweave\", \"crusoe\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 102, \"pct_change\": 7.143434597349066, \"prior\": 4.162160508936968, \"providers\": [\"coreweave\", \"crusoe\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": 4.2567060303206175}, \"tokens\": {\"date\": \"2026-12-01\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"token_volume_normalized\", \"usable\": true, \"value\": 5193519623694.0}}",
+    "computed_at": "2026-12-01T11:19:08+00:00"
+  },
+  "signals": [
+    {
+      "signal_key": "availability_index.a100",
+      "value": 45.09803921568627,
+      "tag": "fact",
+      "history_sufficient": true,
+      "direction": "flat",
+      "note": "composite: one true count plus spot-revealed scarcity; not fully independent of the price axis"
+    },
+    {
+      "signal_key": "availability_index.b200",
+      "value": 25.360264587762813,
+      "tag": "proxy",
+      "history_sufficient": true,
+      "direction": "flat",
+      "note": "composite: one true count plus spot-revealed scarcity; not fully independent of the price axis"
+    },
+    {
+      "signal_key": "availability_index.b300",
+      "value": 85.24590163934424,
+      "tag": "proxy",
+      "history_sufficient": true,
+      "direction": "flat",
+      "note": "composite: one true count plus spot-revealed scarcity; not fully independent of the price axis"
+    },
+    {
+      "signal_key": "availability_index.gb200",
+      "value": null,
+      "tag": "proxy",
+      "history_sufficient": false,
+      "direction": "unknown",
+      "note": "no availability input reported for this SKU"
+    },
+    {
+      "signal_key": "availability_index.gb300",
+      "value": null,
+      "tag": "proxy",
+      "history_sufficient": false,
+      "direction": "unknown",
+      "note": "no availability input reported for this SKU"
+    },
+    {
+      "signal_key": "availability_index.h100",
+      "value": 67.6241731632412,
+      "tag": "proxy",
+      "history_sufficient": true,
+      "direction": "flat",
+      "note": "composite: one true count plus spot-revealed scarcity; not fully independent of the price axis"
+    },
+    {
+      "signal_key": "availability_index.h200",
+      "value": 30.55309473186865,
+      "tag": "proxy",
+      "history_sufficient": true,
+      "direction": "flat",
+      "note": "composite: one true count plus spot-revealed scarcity; not fully independent of the price axis"
+    },
+    {
+      "signal_key": "basket_relative",
+      "value": 19.353785566503202,
+      "tag": "estimate",
+      "history_sufficient": true,
+      "direction": "up",
+      "note": "physical layer minus NVDA; negative means the build-out suppliers are lagging the chip narrative"
+    },
+    {
+      "signal_key": "implied_token_revenue",
+      "value": 9168570.603505973,
+      "tag": "estimate",
+      "history_sufficient": true,
+      "direction": "flat",
+      "note": "list price times served volume; a floor on real spend, since enterprise contracts are not visible here"
+    },
+    {
+      "signal_key": "residual_gap",
+      "value": null,
+      "tag": "manual",
+      "history_sufficient": false,
+      "direction": "unknown",
+      "note": "no residual observation newer than 120 days -- add one to config/residual_observations.yaml"
+    },
+    {
+      "signal_key": "spread_newgen_vs_oldgen.b200_over_h100",
+      "value": 1.9794444444444443,
+      "tag": "estimate",
+      "history_sufficient": true,
+      "direction": "down",
+      "note": "B200 priced against H100 by providers quoting both; old-generation decay alone is not informative"
+    },
+    {
+      "signal_key": "spread_newgen_vs_oldgen.b300_over_h200",
+      "value": 1.9405174164147452,
+      "tag": "estimate",
+      "history_sufficient": true,
+      "direction": "flat",
+      "note": "B300 priced against H200 by providers quoting both; old-generation decay alone is not informative"
+    },
+    {
+      "signal_key": "spread_spot_vs_reserved.a100",
+      "value": null,
+      "tag": "estimate",
+      "history_sufficient": false,
+      "direction": "unknown",
+      "note": "needs both an on-demand and a 31-90 day committed price from Together"
+    },
+    {
+      "signal_key": "spread_spot_vs_reserved.b200",
+      "value": 1.16270337922403,
+      "tag": "estimate",
+      "history_sufficient": true,
+      "direction": "flat",
+      "note": "on-demand divided by 31-90 day commitment; above 1 means immediacy costs more"
+    },
+    {
+      "signal_key": "spread_spot_vs_reserved.b300",
+      "value": 1.1617795753286146,
+      "tag": "estimate",
+      "history_sufficient": false,
+      "direction": "flat",
+      "note": "on-demand divided by 31-90 day commitment; above 1 means immediacy costs more"
+    },
+    {
+      "signal_key": "spread_spot_vs_reserved.gb200",
+      "value": null,
+      "tag": "estimate",
+      "history_sufficient": false,
+      "direction": "unknown",
+      "note": "needs both an on-demand and a 31-90 day committed price from Together"
+    },
+    {
+      "signal_key": "spread_spot_vs_reserved.gb300",
+      "value": null,
+      "tag": "estimate",
+      "history_sufficient": false,
+      "direction": "unknown",
+      "note": "needs both an on-demand and a 31-90 day committed price from Together"
+    },
+    {
+      "signal_key": "spread_spot_vs_reserved.h100",
+      "value": 1.1565217391304348,
+      "tag": "estimate",
+      "history_sufficient": true,
+      "direction": "flat",
+      "note": "on-demand divided by 31-90 day commitment; above 1 means immediacy costs more"
+    },
+    {
+      "signal_key": "spread_spot_vs_reserved.h200",
+      "value": 1.4433734939759035,
+      "tag": "estimate",
+      "history_sufficient": true,
+      "direction": "flat",
+      "note": "on-demand divided by 31-90 day commitment; above 1 means immediacy costs more"
+    },
+    {
+      "signal_key": "token_price_weighted",
+      "value": 1.977833990967216,
+      "tag": "estimate",
+      "history_sufficient": true,
+      "direction": "flat",
+      "note": "revenue divided by the volume it covers: the average list price of a served output token, in USD per million"
+    },
+    {
+      "signal_key": "token_volume_normalized",
+      "value": 5193519623694.0,
+      "tag": "fact",
+      "history_sufficient": true,
+      "direction": "flat",
+      "note": "platform-wide served completion tokens"
+    }
+  ],
+  "collectors": {
+    "gpu_prices": "ok",
+    "market": "ok",
+    "nebius_spot": "ok",
+    "openrouter": "ok",
+    "silicondata": "skipped"
+  }
+}

@@ -282,7 +282,8 @@ written by a language model, from numbers computed here:
 1. `python scripts/analysis.py facts` -- `monitor/analysis.py` builds a fact
    pack (`output/analysis/facts_<date>.json`, ~25 KB): every metric with its
    trend over 7, 28 and 84 days; the price board (each provider's current
-   price per GPU and leg, and the price 28 days earlier); repricings;
+   price per GPU and leg, and the price 28 days earlier); Nebius live spot
+   per GPU and region, with the hours spent at the floor; repricings;
    equities; data-quality issues; limitations. Every number is computed and
    rounded by code. GitHub publishes it after every run as
    `latest/facts.json` on the `reports` branch (see Scheduling).
@@ -426,6 +427,7 @@ monitor/signals.py         derivations, percentile/z-score machinery
 monitor/states.py          the interpretation layer
 monitor/quality.py         provider health, layout fingerprints, invariants
 monitor/collectors/htmltable.py  header-aware HTML table reader
+monitor/collectors/nebius_spot.py  Nebius live spot per GPU and region (public API)
 monitor/alerts.py          digest and urgent, in Hebrew
 monitor/notify.py          Notifier interface; email + file fallback
 monitor/dashboard.py       Hebrew RTL dashboard

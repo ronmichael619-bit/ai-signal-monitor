@@ -122,6 +122,16 @@ market:
   # Thin names: single-day moves are noisy, so the basket aggregates by median.
   thin: [GRRR, IESC]
 
+nebius_spot:
+  # Nebius's live spot (preemptible) price per GPU and region, hourly, from its
+  # public billing API; no key. Each run stores the complete UTC days of the
+  # last week, so gaps heal themselves. See monitor/collectors/nebius_spot.py.
+  enabled: true
+  days: 8
+  # The prices the market rests on when capacity stands idle. Hours at or
+  # below these count as "at the floor".
+  floors: { h100: 0.79, h200: 0.79, b200: 0.99, b300: 0.99 }
+
 silicondata:
   # Dormant until SILICONDATA_API_KEY is set. The only source with real history
   # (from 2024-09-01) and the only forward curve anywhere -- see FEASIBILITY A.9.

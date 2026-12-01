@@ -17,6 +17,7 @@ REGISTRY: list[tuple[str, str]] = [
     ("monitor.collectors.openrouter", "OpenRouterCollector"),
     ("monitor.collectors.market", "MarketCollector"),
     ("monitor.collectors.silicondata", "SiliconDataCollector"),
+    ("monitor.collectors.nebius_spot", "NebiusSpotCollector"),
 ]
 
 

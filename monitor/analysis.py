@@ -148,6 +148,21 @@ def _metric_specs(conn, cfg: dict, as_of: date) -> list[dict[str, Any]]:
             "unit": "יחס", "tag": "estimate",
             "meaning_he": "יורד = חולשה בדור החדש (שחיקת הישן היא ברירת המחדל)",
             "points": sigs(f"spread_newgen_vs_oldgen.{new}_over_{old}")})
+    for sku in ("h100", "h200", "b200", "b300"):
+        specs.append({
+            "key": f"nebius_spot_{sku}",
+            "label_he": f"מחיר spot של {sku.upper()} ב-Nebius (ממוצע האזורים, יום UTC)",
+            "unit": "$ לשעת GPU", "tag": "fact",
+            "meaning_he": "קיבולת פנויה שניתנת לקטיעה; יורד אל הרצפה = קיבולת עומדת, עולה = פחות עודף",
+            "points": db.daily_series(conn, f"spot.{sku}.nebius.avg", as_of)})
+        specs.append({
+            "key": f"nebius_spot_floor_pct_{sku}",
+            "label_he": f"אחוז השעות במחיר הרצפה, {sku.upper()} ב-Nebius (ממוצע 7 ימים)",
+            "unit": "אחוז", "tag": "fact", "places": 0, "change": "abs",
+            "meaning_he": "עולה = יותר קיבולת עומדת; עלייה שנמשכת חודשיים בכמה אזורים = אזהרת עודף היצע",
+            "points": rolling([(d, v * 100) for d, v in
+                               db.daily_series(conn, f"spot.{sku}.nebius.floor_share", as_of)],
+                              7, statistics.fmean)})
     specs.append({"key": "physical_minus_nvda_20d_pp", "label_he": "סל התשתית הפיזית פחות NVDA, 20 מסחרים",
                   "unit": "נקודות אחוז", "tag": "estimate", "places": 1, "change": "abs",
                   "meaning_he": "שלילי = ספקי התשתית מפגרים אחרי נרטיב השבבים",
@@ -206,6 +221,27 @@ def _price_board(conn, cfg: dict, as_of: date) -> list[dict[str, Any]]:
             "d28": round(then[1], 2) if then else None,
             "chg28_pct": round((now[1] / then[1] - 1) * 100, 1) if then and then[1] else None,
         })
+    return rows
+
+
+def _nebius_spot_regions(conn, as_of: date) -> list[dict[str, Any]]:
+    """The latest complete day of Nebius spot per GPU and region, with floor hours."""
+    keys = [r[0] for r in conn.execute(
+        "SELECT DISTINCT metric_key FROM metrics_daily WHERE metric_key LIKE 'spot.%.nebius.%'"
+        " AND value IS NOT NULL AND date BETWEEN ? AND ?",
+        ((as_of - timedelta(days=4)).isoformat(), as_of.isoformat()))]
+    rows = []
+    for key in sorted(keys):
+        parts = key.split(".")
+        if len(parts) != 4 or parts[3] in ("avg", "floor_share"):
+            continue
+        now = value_at(db.daily_series(conn, key, as_of), as_of)
+        if now is None:
+            continue
+        floor = value_at(db.daily_series(conn, key + ".floor_hours", as_of), as_of)
+        rows.append({"gpu": parts[1].upper(), "region": parts[3], "date": now[0],
+                     "avg": round(now[1], 2),
+                     "floor_hours": int(floor[1]) if floor and floor[0] == now[0] else None})
     return rows
 
 
@@ -271,6 +307,7 @@ def build_facts(conn, cfg: dict, as_of: date) -> dict[str, Any]:
         "metrics": metrics,
         "repricings_last_28d": repricings[:25],
         "price_board": _price_board(conn, cfg, as_of),
+        "nebius_spot_regions": _nebius_spot_regions(conn, as_of),
         "legs_he": quality.LEG_HE,
         "equities": _equities(conn, cfg, as_of),
         "quality": issues,

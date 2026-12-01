@@ -226,6 +226,36 @@ October. See §A.9.
 
 ---
 
+### A.11 Nebius live spot — *verified 2026-12-01, collected*
+
+- **Endpoint:** `GET https://api.nebius.cloud/billing/v1alpha1/spot-price/list-series`
+  with `filters.startTime`, `aggregation.granularity=GRANULARITY_HOUR_1`,
+  `aggregation.method=METHOD_AVG_PRICE`, `pageSize=100`. **No auth.**
+- **Shape:** `items[]`, one per (SKU, region): `computeInstance.platform`
+  (`gpu-h100-sxm`, `gpu-b200-sxm-a`, ...), `region`, `points[]` of
+  `{timestamp, value}` hourly, about a week back. 13 series on 2026-12-01 (H100,
+  H200, B200, B300, RTX PRO 6000 across 9 regions).
+- **Why it matters:** since 2026-09-22 Nebius no longer prints a preemptible rate
+  (A.4); this feed is what replaced it. Hours resting on the floor ($0.79 Hopper,
+  $0.99 Blackwell) measure idle capacity.
+- **Collector:** `monitor/collectors/nebius_spot.py`, stores complete UTC days, so
+  a fresh start has a week of history.
+
+### A.12 Silicon Data and Ornn public pages — readable, deliberately not collected
+
+Both publish their latest index values on public pages, probed 2026-12-01:
+
+- **Ornn (OCPI):** `https://data.ornn.com/index.md` lists the latest settled values
+  (H100 SXM, H200, B200, B300, A100, RTX PRO 6000 in $/GPU-hour, settled daily at
+  00:00 ET) and the token indices ORNNTOKA/ORNNTOKO, as Markdown, free tier.
+- **Silicon Data:** each page under `/products/silicon-index/<gpu>` embeds a
+  7-day series (`{"date": ..., "price": ...}`) for the neocloud and hyperscaler
+  segments (SDH100RT, SDB200RT, SDA100RT, H200, B300, MI300X).
+
+They are not stored here because this repository and its database release are
+public: a growing daily archive of a licensed index would be republished as a
+free history. The daily neocloud brief reads both pages directly instead.
+
 ## B. Token demand — OpenRouter *(verified in production)*
 
 - **Models pricing:** `GET https://openrouter.ai/api/v1/models` — documented, public, per-model

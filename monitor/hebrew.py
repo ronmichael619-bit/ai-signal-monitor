@@ -28,8 +28,11 @@ PATTERNS: list[tuple[str, str]] = [
     (r"^no value$", "אין ערך"),
 
     # Prices
-    (r"^needs both an on-demand and a 91-180 day committed price from Together$",
-     "נדרשים גם מחיר מיידי וגם מחיר מחויבות ל-91-180 יום מ-Together"),
+    (r"^needs both an on-demand and a ([0-9+-]+) day committed price from Together$",
+     r"נדרשים גם מחיר מיידי וגם מחיר מחויבות ל-\1 יום מ-Together"),
+    (r"^inputs present but none has moved recently$",
+     "יש קלטים, אבל אף אחד מהם לא זז לאחרונה"),
+    (r"^network did not come up within 90s.*$", "הרשת לא עלתה תוך 90 שניות"),
     (r"^needs a current median price for both ([A-Z0-9]+) and ([A-Z0-9]+)$",
      r"נדרש מחיר חציוני עדכני גם ל-\1 וגם ל-\2"),
     (r"^no ([A-Z0-9]+) price history stored$", r"לא נשמרה היסטוריית מחירים ל-\1"),

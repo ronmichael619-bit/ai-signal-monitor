@@ -147,7 +147,27 @@ make test                        # offline test suite, no network
 (for example `scripts/fix_together_column_shift.py`): a full normalisation, then
 signals, states and quality day by day. Every read in the signal layer is
 bounded by the day being computed, so a rebuilt day never sees its future. On
-the current database it takes about a minute.
+the current database (110 days) it takes about five minutes; a normal daily
+run takes under ten seconds.
+
+### When a site changes its layout
+
+Every scraped page is archived for 120 days (`data/pages/`). After fixing a
+parser, re-read the archive so the days it missed are recovered rather than
+left as gaps:
+
+```bash
+python scripts/reread_archive.py              # dry run: what would change
+python scripts/reread_archive.py --apply      # backs up, then writes
+python run.py --rebuild --no-collect --no-email
+```
+
+Missing readings are inserted; a stored value the archived page contradicts is
+corrected (`meta.corrected_from`); one the page does not support at all becomes
+a NULL with an explanation. Nothing is deleted. In December this recovered
+three weeks of Together, six of Nebius and five of Crusoe, and found one
+misread: Crusoe B200 at $9.65 on 2026-10-22, a managed-inference price picked
+up from the next table.
 
 Re-running for the same date is a no-op: raw rows are keyed on
 `(source, metric_key, ts)` and ignored on conflict, and everything downstream
@@ -169,7 +189,7 @@ history afterwards.
 
 | Signal | Reads |
 | --- | --- |
-| `spread_spot_vs_reserved` | On-demand ÷ 91–180 day commitment (Together's published curve). Widening = paying up for immediacy. |
+| `spread_spot_vs_reserved` | On-demand ÷ 31–90 day commitment (Together's published curve; 91–180 days was dropped on 2026-11-11, 31–90 has run unbroken since August). Widening = paying up for immediacy. |
 | `spread_newgen_vs_oldgen` | B200 ÷ H100, as the median of per-provider ratios over providers quoting both. Old-generation decay is the base case; new-generation weakness is the signal. |
 | `availability_index` | Composite scarcity, 0 = abundant, 100 = scarce. See below. |
 | `token_volume_normalized` | Served completion tokens, one-day spikes quarantined, with a mix-shift flag. |
@@ -214,6 +234,15 @@ The axis is a **chain-linked index** over the neocloud tier
 (`signals.chained_index`): each day is linked to the previous one through the
 providers quoted on both, and moves by the mean of their log price changes. A
 provider leaving or joining changes who is averaged, never the level.
+
+**List prices only.** The Vast marketplace is excluded (`kind: marketplace`,
+`axes.price.exclude_kinds`). With three list-price scrapers broken in November,
+Vast was the only member that moved, so the price axis was one small market's
+daily noise -- and that market's offer count is the availability axis. Two
+axes reading one marketplace produced a one-day TRAINING_SPIKE on 2026-11-26.
+The index now moves only when a provider publishes a new price; Vast's price is
+shown beside it, as a 7-day median, for context. Repricings at least
+`alerts.digest.reprice_min_pct` (5%) are listed by name in the daily mail.
 
 ## The state machine
 
@@ -262,6 +291,18 @@ lines when anything is an error:
   thin OpenRouter panel; a quarantined token day.
 - **Stale cells** in the price table are greyed with the date of their last
   reading, never shown as current.
+- **Sharp repricings** (25% or more in a day) are listed for a glance: usually
+  real -- CoreWeave raised B200 67% on 2026-12-01 -- but also the shape a
+  misread takes.
+- **Retired series** a provider stopped publishing on purpose are listed in
+  `quality.retired_series` and no longer reported as dropped every day.
+- A **key fingerprint** that only gains series (a provider listing a new chip)
+  is information, not a layout error.
+
+One digest is sent per day; later runs refresh the files without a new
+notification (before, the changing Vast numbers sent two to five a day).
+Collection waits up to 90 seconds for the network after a wake, and HTTP
+requests retry connection errors, 429 and 5xx, honouring Retry-After.
 
 Every scraped page is also kept, gzipped, in `data/pages/YYYY-MM-DD/` for
 `gpu.pages_keep_days` (120), so a parser fix can be re-applied to history

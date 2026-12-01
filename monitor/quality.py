@@ -19,8 +19,10 @@ Severity:  error    -- data is wrong or missing and a human should look
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import logging
+import re
 from datetime import date, timedelta
 from typing import Any
 
@@ -31,7 +33,8 @@ log = logging.getLogger(__name__)
 CHEAP_LEGS = ("spot", "preemptible")
 #: (newer, older) pairs where the newer chip should not rent for less.
 GENERATIONS = [("h200", "h100"), ("b200", "h200"), ("b300", "b200")]
-TERM_CURVE = ["ondemand", "commit_7_30d", "commit_31_90d", "commit_91_180d", "commit_181d_plus"]
+TERM_CURVE = ["ondemand", "commit_7_30d", "commit_31_90d", "commit_91_180d", "commit_91d_plus",
+              "commit_181d_plus"]
 
 
 def _qcfg(cfg: dict) -> dict:
@@ -90,7 +93,17 @@ def provider_health(conn, cfg: dict, as_of: date) -> list[dict[str, Any]]:
 
 
 def _layout_change(conn, provider: str, as_of: date) -> dict[str, Any] | None:
-    """The most recent day this provider's page fingerprint changed, if any."""
+    """The most recent day this provider's page fingerprint changed, if any.
+
+    Two kinds of fingerprint, judged differently:
+
+      header  the table's column headings (Together, Nebius, Crusoe). Any
+              change is a real layout change -- an error until a human looks.
+      keys    the set of series a page yielded ("keys: ..."). A series that
+              disappears is a warning; one that appears is news, not a fault.
+              CoreWeave starting to list B300 on-demand (2026-12-01) was raised
+              as an error before this distinction.
+    """
     rows = conn.execute(
         "SELECT substr(ts,1,10) AS day, value, meta FROM raw_observations"
         " WHERE metric_key = ? AND substr(ts,1,10) <= ? ORDER BY ts",
@@ -98,16 +111,56 @@ def _layout_change(conn, provider: str, as_of: date) -> dict[str, Any] | None:
     ).fetchall()
     change = None
     for prev, cur in zip(rows, rows[1:]):
-        if prev["value"] != cur["value"]:
-            change = {"day": cur["day"], "before": _sig(prev["meta"]), "after": _sig(cur["meta"])}
+        if prev["value"] == cur["value"]:
+            continue
+        before, after = _sig(prev["meta"]), _sig(cur["meta"])
+        change = {"day": cur["day"], "before": before[:300], "after": after[:300]}
+        if before.startswith("keys: ") and after.startswith("keys: "):
+            old = set(before[6:].split(",")) - {""}
+            new = set(after[6:].split(",")) - {""}
+            lost = sorted(k for k in old - new if k.startswith("price."))
+            change.update({"kind": "keys", "removed": lost, "added": sorted(new - old),
+                           "before": "", "after": ""})
+        else:
+            change["kind"] = "header"
     return change
 
 
 def _sig(meta: str | None) -> str:
     try:
-        return (json.loads(meta or "{}").get("signature") or "")[:300]
+        return json.loads(meta or "{}").get("signature") or ""
     except json.JSONDecodeError:
         return ""
+
+
+def repricings(conn, cfg: dict, as_of: date, min_pct: float,
+               lookback_days: int = 30) -> list[dict[str, Any]]:
+    """List-price changes observed on `as_of` against each series' previous reading.
+
+    Marketplace series (Vast) are left out -- their price moves every day by
+    construction. Sorted by the size of the move, largest first.
+    """
+    providers = ((cfg.get("gpu") or {}).get("providers") or {})
+    market = {n for n, p in providers.items() if (p or {}).get("kind") == "marketplace"}
+    since = (as_of - timedelta(days=lookback_days)).isoformat()
+    out: list[dict[str, Any]] = []
+    for key, value in _day_values(conn, "price.%", as_of).items():
+        parts = key.split(".")
+        if len(parts) != 4 or parts[2] in market or parts[3] == "spot_from":
+            continue
+        prev = conn.execute(
+            "SELECT date, value FROM metrics_daily WHERE metric_key = ? AND value IS NOT NULL"
+            " AND date < ? AND date >= ? ORDER BY date DESC LIMIT 1",
+            (key, as_of.isoformat(), since),
+        ).fetchone()
+        if not prev or not prev["value"]:
+            continue
+        pct = (value / prev["value"] - 1) * 100
+        if abs(pct) >= min_pct:
+            out.append({"key": key, "sku": parts[1], "provider": parts[2], "leg": parts[3],
+                        "before": prev["value"], "after": value, "pct": pct,
+                        "since": prev["date"]})
+    return sorted(out, key=lambda r: -abs(r["pct"]))
 
 
 def _day_values(conn, pattern: str, day: date) -> dict[str, float]:
@@ -138,12 +191,20 @@ def run_checks(conn, cfg: dict, as_of: date) -> list[dict[str, Any]]:
         change = h["layout_changed"]
         if change and (as_of - date.fromisoformat(change["day"])).days <= int(
                 qcfg.get("layout_alert_days") or 3):
-            add("layout_changed", h["provider"], "error", **change)
+            if change.get("kind") != "keys":
+                add("layout_changed", h["provider"], "error", **change)
+            elif change.get("removed"):
+                add("series_lost", h["provider"], "warning", **change)
+            elif change.get("added"):
+                add("series_added", h["provider"], "info", **change)
 
-    # 2. Series that dropped out while their provider kept reporting.
+    # 2. Series that dropped out while their provider kept reporting -- unless
+    #    the provider retired it on purpose (quality.retired_series), which is
+    #    a fact to document once, not a fault to repeat every day for a month.
     recent = (as_of - timedelta(days=30)).isoformat()
     stale_days = int((cfg.get("history") or {}).get("staleness_days") or 4)
     healthy = {h["provider"] for h in health if h["days_since_ok"] == 0}
+    retired = [re.compile(fnmatch.translate(p)) for p in qcfg.get("retired_series") or []]
     for row in conn.execute(
         "SELECT metric_key, MAX(date) AS last FROM metrics_daily"
         " WHERE metric_key LIKE 'price.%' AND value IS NOT NULL AND date BETWEEN ? AND ?"
@@ -152,9 +213,18 @@ def run_checks(conn, cfg: dict, as_of: date) -> list[dict[str, Any]]:
         parts = row["metric_key"].split(".")
         if len(parts) != 4 or parts[2] not in healthy:
             continue
+        if any(p.match(row["metric_key"]) for p in retired):
+            continue
         gap = (as_of - date.fromisoformat(row["last"])).days
         if gap > stale_days:
             add("series_dropped", row["metric_key"], "warning", last=row["last"], days=gap)
+
+    # 2b. Sharp one-day repricings. Usually real (CoreWeave raised B200 67% on
+    #     2026-12-01) but also exactly what a misread looks like (Crusoe's B200
+    #     at $9.65 on 2026-10-22), so each is listed for a human to glance at.
+    jump = float(qcfg.get("reprice_alert_pct") or 25.0)
+    for r in repricings(conn, cfg, as_of, jump):
+        add("sharp_repricing", r["key"], "info", **r)
 
     # 3. Structural invariants on today's prices.
     today = _day_values(conn, "price.%", as_of)
@@ -243,6 +313,14 @@ def describe(row) -> str:
                 + (f" — {d['reason']}" if d.get("reason") else "") + ".")
     if check == "layout_changed":
         return f"{subject}: מבנה הדף השתנה ב-{d.get('day')}. יש לוודא שהפרסר עדיין קורא את העמודות הנכונות."
+    if check == "series_lost":
+        lost = ", ".join(k.split(".")[1].upper() + " " + k.split(".")[-1] for k in d.get("removed") or [])
+        return f"{subject}: הדף הפסיק לפרסם {lost} ב-{d.get('day')}."
+    if check == "series_added":
+        added = ", ".join(k.split(".")[1].upper() + " " + k.split(".")[-1]
+                          for k in d.get("added") or [] if k.startswith("price."))
+        return (f"{subject}: מפרסם מחיר חדש ב-{d.get('day')}: {added}." if added
+                else f"{subject}: שינוי קטן ברשימת השבבים ב-{d.get('day')}.")
     if check == "series_dropped":
         return f"{subject}: אין קריאה מאז {d.get('last')} ({d.get('days')} ימים), אף שהספק עצמו מדווח."
     if check == "cheap_leg_above_ondemand":
@@ -262,4 +340,18 @@ def describe(row) -> str:
                 else " הערך נשמר אך אינו נכנס לחישובים.")
         return (f"נפח טוקנים ב-{subject} הוסגר: {d.get('change_pct', 0):+.0f}% מול חציון השבוע "
                 "שקדם לו." + tail)
+    if check == "sharp_repricing":
+        return (f"{describe_repricing(d)} — שינוי חד ביום אחד: כנראה תמחור מחדש אמיתי, "
+                "אבל כדאי לוודא מול הדף.")
     return f"{check}: {subject}"
+
+
+LEG_HE = {"ondemand": "מיידי", "preemptible": "ניתן לקטיעה", "spot": "spot",
+          "commit_7_30d": "מחויבות עד 30 יום", "commit_31_90d": "מחויבות 31-90 יום",
+          "commit_91_180d": "מחויבות 91-180 יום", "commit_91d_plus": "מחויבות 91+ יום"}
+
+
+def describe_repricing(r: dict[str, Any]) -> str:
+    """'coreweave B200 מיידי: $8.60 ← $14.38 (+67%)', for the mail and the dashboard."""
+    return (f"{r['provider']} {str(r['sku']).upper()} {LEG_HE.get(r['leg'], r['leg'])}: "
+            f"${r['before']:.2f} ← ${r['after']:.2f} ({r['pct']:+.0f}%)")

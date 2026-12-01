@@ -144,17 +144,21 @@ def _median(values: list[float]) -> float | None:
 # ---------------------------------------------------------------------------
 
 
-def _providers(cfg: dict, tier: str | None = None) -> set[str] | None:
+def _providers(cfg: dict, tier: str | None = None,
+               exclude_kinds: Sequence[str] = ()) -> set[str] | None:
     providers = ((cfg.get("gpu") or {}).get("providers") or {})
-    if tier is None:
+    if tier is None and not exclude_kinds:
         return None
-    return {name for name, p in providers.items() if (p or {}).get("tier") == tier}
+    return {name for name, p in providers.items()
+            if (tier is None or (p or {}).get("tier") == tier)
+            and (p or {}).get("kind", "list") not in exclude_kinds}
 
 
 def provider_panel(conn, cfg: dict, sku: str, leg: str = "ondemand", *,
-                   tier: str | None = None, until: date | None = None) -> dict[str, list[Point]]:
+                   tier: str | None = None, exclude_kinds: Sequence[str] = (),
+                   until: date | None = None) -> dict[str, list[Point]]:
     """{provider: [(date, price)]} for one SKU and leg, optionally one tier."""
-    allowed = _providers(cfg, tier)
+    allowed = _providers(cfg, tier, exclude_kinds)
     out: dict[str, list[Point]] = {}
     for key, points in db.daily_values_by_key(conn, f"price.{sku}.%.{leg}", until).items():
         parts = key.split(".")
@@ -212,14 +216,45 @@ def chained_index(panel: dict[str, list[Point]], link_gap_days: int = 4) -> list
 
 def price_index_series(conn, cfg: dict, sku: str, *, until: date | None = None,
                        with_meta: bool = False):
-    """The price axis: chained on-demand index over the configured tier."""
+    """The price axis: chained on-demand index over published list prices.
+
+    The Vast marketplace is left out (`kind: marketplace`). Once Together,
+    Nebius and Crusoe went quiet in November, Vast was the only member that
+    moved, so the "price axis" was one marketplace's daily noise -- and that
+    same marketplace's offer count is the availability axis. Two axes reading
+    one small market produced a one-day TRAINING_SPIKE on 2026-11-26 out of a
+    single noisy Vast day. List prices move rarely, but when they move it is a
+    decision a provider published.
+    """
     price_cfg = ((cfg.get("axes") or {}).get("price") or {})
     tier = price_cfg.get("tier", "neocloud")
     gap = int(price_cfg.get("link_gap_days") or 4)
-    rows = chained_index(provider_panel(conn, cfg, sku, tier=tier, until=until), gap)
+    exclude = price_cfg.get("exclude_kinds", ["marketplace"]) or []
+    rows = chained_index(provider_panel(conn, cfg, sku, tier=tier, exclude_kinds=exclude,
+                                        until=until), gap)
     if with_meta:
         return rows
     return [(d, v) for d, v, _m in rows]
+
+
+def marketplace_series(conn, cfg: dict, sku: str, *, until: date | None = None,
+                       window: int = 7) -> list[Point]:
+    """Marketplace price (Vast) smoothed by a rolling median, for context only.
+
+    Shown beside the list-price index so a move in the real-time market is
+    visible, but never fed to a state: its daily value swings 20% with the
+    mix of SXM and PCIe offers that happen to be listed.
+    """
+    panel = provider_panel(conn, cfg, sku, until=until)
+    names = [n for n, p in ((cfg.get("gpu") or {}).get("providers") or {}).items()
+             if (p or {}).get("kind") == "marketplace"]
+    points = sorted(p for n in names for p in panel.get(n, []))
+    out: list[Point] = []
+    for i, (day, _v) in enumerate(points):
+        recent = [v for d, v in points[max(0, i - window + 1): i + 1]
+                  if (date.fromisoformat(day) - date.fromisoformat(d)).days < window]
+        out.append((day, statistics.median(recent)))
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -237,14 +272,23 @@ def spread_spot_vs_reserved(conn, cfg: dict, as_of: date) -> list[Signal]:
     Only Together publishes a real term structure; Azure reservations aside,
     everyone else's cheap leg is spot or preemptible, which answers a different
     question and is kept out of this signal deliberately.
+
+    The committed leg is `signals.spread_spot_vs_reserved.commit_term`,
+    31-90 days by default. It was 91-180 days until Together stopped publishing
+    that term on 2026-11-11 (it now reads "91+ days: Request Capacity"); 31-90
+    is the longest term published without a break since August, so the ratio
+    keeps one definition over the whole history.
     """
     out: list[Signal] = []
     hist_cfg = cfg.get("history") or {}
     stale = int(hist_cfg.get("staleness_days") or 4)
+    term = (((cfg.get("signals") or {}).get("spread_spot_vs_reserved") or {})
+            .get("commit_term") or "commit_31_90d")
+    label = TERM_LABELS.get(term, term)
 
     for sku in (cfg.get("gpu") or {}).get("skus") or {}:
         od_points = db.daily_series(conn, f"price.{sku}.together.ondemand", as_of)
-        commit_points = db.daily_series(conn, f"price.{sku}.together.commit_91_180d", as_of)
+        commit_points = db.daily_series(conn, f"price.{sku}.together.{term}", as_of)
         od = latest(od_points, as_of, stale)
         commit = latest(commit_points, as_of, stale)
         key = f"spread_spot_vs_reserved.{sku}"
@@ -253,7 +297,7 @@ def spread_spot_vs_reserved(conn, cfg: dict, as_of: date) -> list[Signal]:
             out.append(Signal(
                 date=as_of, signal_key=key, value=None, tag=Tag.ESTIMATE,
                 history_sufficient=False,
-                note="needs both an on-demand and a 91-180 day committed price from Together",
+                note=f"needs both an on-demand and a {label} day committed price from Together",
                 inputs={"have_ondemand": bool(od), "have_committed": bool(commit),
                         # A leg Together has never published will not arrive
                         # by waiting; a leg that went quiet might.
@@ -273,12 +317,17 @@ def spread_spot_vs_reserved(conn, cfg: dict, as_of: date) -> list[Signal]:
             date=as_of, signal_key=key, value=ratio, tag=Tag.ESTIMATE,
             history_sufficient=_sufficient(ratio_points, cfg), direction=direction,
             confidence=1.0 if _sufficient(ratio_points, cfg) else 0.3,
-            inputs={"ondemand": od[1], "committed_91_180d": commit[1],
+            inputs={"ondemand": od[1], "committed": commit[1], "commit_term": term,
                     "percentile": pct, "n_history": len(ratio_points),
                     "term_curve_source": "together", **detail},
-            note="on-demand divided by 91-180 day commitment; above 1 means immediacy costs more",
+            note=f"on-demand divided by {label} day commitment; above 1 means immediacy costs more",
         ))
     return out
+
+
+#: Printed length of each stored commitment term.
+TERM_LABELS = {"commit_7_30d": "3-30", "commit_31_90d": "31-90", "commit_91_180d": "91-180",
+               "commit_91d_plus": "91+", "commit_181d_plus": "181+"}
 
 
 # ---------------------------------------------------------------------------

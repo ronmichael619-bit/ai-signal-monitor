@@ -267,6 +267,12 @@ def _run(args, config, env, collectors, as_of: date) -> int:
                     return 0
 
             if not args.no_collect:
+                from monitor.collectors.base import wait_for_network
+
+                guard.heartbeat("network")
+                if not wait_for_network():
+                    log.warning("network did not come up within 90s -- collecting anyway, "
+                                "failures will be recorded")
                 guard.heartbeat("collect")
                 statuses = collect.collect_all(conn, collectors, as_of)
             guard.heartbeat("normalize")

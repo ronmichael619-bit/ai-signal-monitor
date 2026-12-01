@@ -56,6 +56,11 @@ def _history_rows(conn, cfg: dict, as_of: date, days: int) -> list[dict]:
         "SELECT DISTINCT substr(ts,1,10) AS day FROM raw_observations"
         " WHERE metric_key LIKE 'price.%' AND value IS NOT NULL AND substr(ts,1,10) >= ?",
         ((as_of - timedelta(days=days)).isoformat(),))}
+    from monitor import signals as sig
+
+    sku = ((cfg.get("axes") or {}).get("primary_sku") or "h100")
+    series = {"price": sig.price_index_series(conn, cfg, sku, until=as_of),
+              "tokens": sig.token_panel(conn, cfg, until=as_of)["points"]}
     out = []
     for offset in range(days):
         day = as_of - timedelta(days=offset)
@@ -63,7 +68,7 @@ def _history_rows(conn, cfg: dict, as_of: date, days: int) -> list[dict]:
         # is real, and a row would imply we looked.
         if day.isoformat() not in collected:
             continue
-        rows = {r["label"]: r for r in _picture_rows(conn, cfg, day)}
+        rows = {r["label"]: r for r in _picture_rows(conn, cfg, day, series)}
         if all(r.get("direction") == "unknown" and r.get("text") == "אין נתון"
                for r in rows.values()):
             continue

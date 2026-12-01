@@ -72,10 +72,10 @@ class TestDirection:
 class TestCommitmentSpread:
     def test_ratio_of_ondemand_to_committed(self, conn, cfg, as_of):
         seed_daily(conn, "price.h100.together.ondemand", [(as_of, 3.99)])
-        seed_daily(conn, "price.h100.together.commit_91_180d", [(as_of, 3.19)])
+        seed_daily(conn, "price.h100.together.commit_31_90d", [(as_of, 3.45)])
         result = _one(signals.spread_spot_vs_reserved(conn, cfg, as_of),
                       "spread_spot_vs_reserved.h100")
-        assert result.value == pytest.approx(3.99 / 3.19)
+        assert result.value == pytest.approx(3.99 / 3.45)
 
     def test_gap_when_the_committed_leg_is_missing(self, conn, cfg, as_of):
         seed_daily(conn, "price.h100.together.ondemand", [(as_of, 3.99)])
@@ -86,7 +86,7 @@ class TestCommitmentSpread:
 
     def test_one_day_of_data_is_never_sufficient(self, conn, cfg, as_of):
         seed_daily(conn, "price.h100.together.ondemand", [(as_of, 3.99)])
-        seed_daily(conn, "price.h100.together.commit_91_180d", [(as_of, 3.19)])
+        seed_daily(conn, "price.h100.together.commit_31_90d", [(as_of, 3.45)])
         result = _one(signals.spread_spot_vs_reserved(conn, cfg, as_of),
                       "spread_spot_vs_reserved.h100")
         assert result.value is not None

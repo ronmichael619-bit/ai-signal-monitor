@@ -108,7 +108,8 @@ def _warmup_days_left(conn, cfg: dict, as_of: date) -> int:
 ARROW = {"up": "↑", "down": "↓", "flat": "↔", "unknown": "·"}
 
 
-def _picture_rows(conn, cfg: dict, as_of: date) -> list[dict[str, Any]]:
+def _picture_rows(conn, cfg: dict, as_of: date,
+                  series: dict[str, list] | None = None) -> list[dict[str, Any]]:
     """The four things worth knowing each morning.
 
     Deliberately not the internal axes: demand, supply, usage and efficiency
@@ -149,7 +150,13 @@ def _picture_rows(conn, cfg: dict, as_of: date) -> list[dict[str, Any]]:
     # never say "demand weakening" on a day the price axis was flat.
 
     # 1. Demand -- the chained neocloud index, immune to providers dropping out.
-    add("ביקוש", sig.price_index_series(conn, cfg, sku, until=as_of),
+    # `series` lets the history page compute each series once for all 60 days
+    # (41s -> 7s a run). The price index is causal, so filtering the full series
+    # by date gives exactly the per-day points. The token series judges a spike
+    # by the day after it, so a past row shows the settled reading (a jump that
+    # held is kept) rather than that morning's provisional one.
+    series = series or {}
+    add("ביקוש", series.get("price") or sig.price_index_series(conn, cfg, sku, until=as_of),
         fmt=lambda v: f"מדד מחיר {sku.upper()} ${v:,.2f} לשעה",
         meaning_up="עולה", meaning_down="נחלש",
         note="כמה השוק מוכן לשלם על שעת מחשוב (מדד משורשר, פאנל קבוע)")
@@ -161,7 +168,7 @@ def _picture_rows(conn, cfg: dict, as_of: date) -> list[dict[str, Any]]:
         note="ככל שיש יותר פנוי, הקיבולת זמינה יותר")
 
     # 3. Usage -- tokens actually served, with one-day anomalies quarantined.
-    add("שימוש", sig.token_panel(conn, cfg, until=as_of)["points"],
+    add("שימוש", series.get("tokens") or sig.token_panel(conn, cfg, until=as_of)["points"],
         fmt=lambda v: f"{v / 1e12:,.2f} טריליון טוקנים ביום",
         meaning_up="עולה", meaning_down="יורד",
         note="כמה בינה מלאכותית באמת נצרכת")
@@ -199,6 +206,20 @@ def _picture_meaning(rows: list[dict[str, Any]]) -> str:
     if demand == "down" and supply == "down" and usage == "up":
         return ("המחיר יורד למרות שהקיבולת נשארת מצומצמת והשימוש עולה: "
                 "תחרות מחירים על ביקוש קיים.")
+    # Partial readings: one axis moved alone. Not one of the five states, but
+    # "no distinct combination" on the day CoreWeave raised prices 30-67% said
+    # less than the data did. Each reading claims only what its axis shows.
+    if demand == "up" and supply != "down" and usage != "down":
+        return ("הספקים מעלים מחירון בלי שינוי חריג בזמינות או בשימוש: החלטת תמחור "
+                "של הספקים — סימן לכוח תמחור, לא עדות ישירה לביקוש חדש.")
+    if demand == "down" and supply != "up" and usage != "up":
+        return ("מחירונים יורדים בלי שינוי חריג בזמינות או בשימוש: תחרות מחירים או "
+                "מבצע — עדיין לא עדות לחולשת ביקוש.")
+    if usage == "up" and demand == "flat" and supply == "flat":
+        return ("השימוש עולה בזמן שהמחירים והזמינות יציבים: הביקוש גדל, והקיבולת "
+                "עדיין מספיקה לו.")
+    if usage == "down" and demand == "flat" and supply == "flat":
+        return ("השימוש יורד בזמן שהמחירים והזמינות יציבים: לעקוב — יום בודד אינו מגמה.")
     return "אין צירוף מובהק היום. שום דבר לא דורש פעולה."
 
 
@@ -274,6 +295,32 @@ def health_notice(health: dict[str, Any]) -> list[str]:
     return []
 
 
+def repricing_lines(conn, cfg: dict, as_of: date) -> list[str]:
+    """Published price changes seen today -- the news a price list carries.
+
+    The four arrows say which way things lean; this says who moved and by how
+    much. On 2026-12-01 CoreWeave raised every on-demand price by 29-67% and
+    Crusoe by 15-26%, and none of it was named anywhere in the mail.
+    """
+    from monitor.quality import describe_repricing, repricings
+
+    digest_cfg = ((cfg.get("alerts") or {}).get("digest") or {})
+    min_pct = float(digest_cfg.get("reprice_min_pct") or 5.0)
+    limit = int(digest_cfg.get("reprice_max_lines") or 6)
+    moves = [r for r in repricings(conn, cfg, as_of, min_pct)
+             if r["leg"] in ("ondemand", "commit_31_90d")]
+    if not moves:
+        return []
+    up = sum(1 for r in moves if r["pct"] > 0)
+    head = (f"שינויי מחירון היום ({up} עליות, {len(moves) - up} ירידות)"
+            if up and up != len(moves) else
+            f"שינויי מחירון היום ({len(moves)} {'עליות' if up else 'ירידות'})")
+    lines = [head, "-" * 34] + [f"  {describe_repricing(r)}" for r in moves[:limit]]
+    if len(moves) > limit:
+        lines.append(f"  ועוד {len(moves) - limit} — פירוט בדשבורד.")
+    return lines + [""]
+
+
 def build_picture_digest(conn, cfg: dict, as_of: date) -> tuple[str, str]:
     """Demand, supply, usage, efficiency. One line each, then what it means."""
     rows = _picture_rows(conn, cfg, as_of)
@@ -289,13 +336,18 @@ def build_picture_digest(conn, cfg: dict, as_of: date) -> tuple[str, str]:
         lines.append(f"        {row['text']}")
         lines.append("")
 
+    lines += repricing_lines(conn, cfg, as_of)
+
     lines.append("מה זה אומר")
     lines.append("-" * 34)
     lines.append(meaning)
 
-    failed = db.failed_collectors(conn)
+    # A collector that failed outright. "partial" is not listed here: which
+    # provider is missing, and for how long, is already in the quality lines
+    # at the top -- "1 source did not report (gpu_prices)" only added noise.
+    failed = [r for r in db.failed_collectors(conn) if r["status"] == "failed"]
     if failed:
-        lines += ["", f"שים לב: {len(failed)} מקורות לא דיווחו היום "
+        lines += ["", f"שים לב: {len(failed)} אוספים נכשלו לגמרי היום "
                       f"({', '.join(r['collector'] for r in failed)})."]
 
     warmup = _warmup_days_left(conn, cfg, as_of)
@@ -488,6 +540,14 @@ def _already_sent(conn, day: date, kind: str, body: str) -> bool:
     return row is not None
 
 
+def _digest_sent_on(conn, day: date) -> bool:
+    """Whether a digest for `day` was delivered. A failed attempt is retried."""
+    return conn.execute(
+        "SELECT 1 FROM notifications WHERE date = ? AND kind = 'digest' AND status = 'sent'",
+        (day.isoformat(),),
+    ).fetchone() is not None
+
+
 def _record(conn, day: date, kind: str, subject: str, body: str, status: str) -> None:
     from datetime import datetime, timezone
 
@@ -527,8 +587,12 @@ def dispatch(conn, cfg: dict, env: dict, as_of: date) -> str:
                    "full": build_digest}.get(
             digest_cfg.get("style", "picture"), build_picture_digest)
         subject, body = builder(conn, cfg, as_of)
-        if _already_sent(conn, as_of, "digest", body):
-            log.info("alerts: digest for %s already sent", as_of)
+        # One digest a day. Deduplicating on the exact body sent two to five
+        # notifications a day, because each run's Vast readings shift a number
+        # in the text. Later runs still refresh the files; a state change has
+        # its own urgent alert below.
+        if _already_sent(conn, as_of, "digest", body) or _digest_sent_on(conn, as_of):
+            log.info("alerts: today's digest was already sent; files updated, no new notification")
         else:
             delivered = any(n.send(subject, body) for n in notifiers)
             _record(conn, as_of, "digest", subject, body, "sent" if delivered else "failed")

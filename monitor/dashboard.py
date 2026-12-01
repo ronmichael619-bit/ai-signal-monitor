@@ -377,7 +377,19 @@ def render_prices(conn, cfg: dict, as_of: date) -> str:
 
     curve_rows = []
     terms = [("preemptible", "ניתן לקטיעה"), ("ondemand", "מיידי"), ("commit_7_30d", "עד 30 יום"),
-             ("commit_31_90d", "31-90 יום"), ("commit_91_180d", "91-180 יום")]
+             ("commit_31_90d", "31-90 יום"), ("commit_91_180d", "91-180 יום"),
+             ("commit_91d_plus", "91+ יום")]
+
+    def current(term_key: str) -> bool:
+        for sku in skus:
+            series = db.daily_series(conn, f"price.{sku}.together.{term_key}", as_of)
+            if series and (as_of - date.fromisoformat(series[-1][0])).days <= stale_after:
+                return True
+        return False
+
+    # A term Together no longer publishes (91-180 days, since 2026-11-11) is
+    # dropped from the table rather than shown as a column of stale numbers.
+    terms = [t for t in terms if current(t[0])]
     for sku in skus:
         cells, any_value = [], False
         for term_key, _label in terms:
@@ -395,10 +407,17 @@ def render_prices(conn, cfg: dict, as_of: date) -> str:
         d, level, meta = index_rows[-1]
         index_note = (
             f'<p class="muted">מדד המחיר שמזין את ציר המחיר: {num(level, 2, "", "$")} '
-            f'ל-{ltr("H100")} ({ltr(d)}), משורשר דרך {ltr(len(meta.get("linked") or []))} ספקי '
+            f'ל-{ltr("H100")} ({ltr(d)}), משורשר דרך {ltr(len(meta.get("linked") or []))} מחירוני '
             "ניאו-קלאוד שדיווחו גם בקריאה הקודמת. ספק שנופל או מצטרף משנה את מי שנכלל בממוצע, "
-            "לא את רמת המדד.</p>"
+            "לא את רמת המדד. השוק החופשי של Vast לא נכלל במדד: המחיר שלו קופץ כל יום לפי "
+            "ההצעות שבמקרה מוצעות, והוא כבר מזין את ציר הזמינות.</p>"
         )
+        market = sig.marketplace_series(conn, cfg, "h100", until=as_of)
+        if market:
+            index_note += (
+                f'<p class="muted">להקשר בלבד — מחיר H100 בשוק החופשי (Vast, חציון 7 ימים): '
+                f'{num(market[-1][1], 2, "", "$")} לשעה.</p>'
+            )
 
     curve_html = ""
     if curve_rows:
@@ -420,6 +439,9 @@ def render_prices(conn, cfg: dict, as_of: date) -> str:
     )
 
 
+SEVERITY_PILL = {"error": "failed", "warning": "partial", "info": "skipped"}
+
+
 def render_quality(conn, cfg: dict, as_of: date) -> str:
     """Which sources are alive, which pages changed, which invariants broke."""
     from monitor import quality
@@ -427,7 +449,7 @@ def render_quality(conn, cfg: dict, as_of: date) -> str:
     issues = db.quality_issues_on(conn, as_of)
     sev_he = {"error": "שגיאה", "warning": "אזהרה", "info": "מידע"}
     items = "".join(
-        f'<li><span class="pill {"failed" if r["severity"] == "error" else "partial"}">'
+        f'<li><span class="pill {SEVERITY_PILL.get(r["severity"], "partial")}">'
         f'{esc(sev_he.get(r["severity"], r["severity"]))}</span> {esc(quality.describe(r))}</li>'
         for r in issues
     ) or '<li class="muted">אין בעיות איכות פתוחות היום.</li>'

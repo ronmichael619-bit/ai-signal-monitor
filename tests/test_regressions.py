@@ -149,11 +149,11 @@ class TestNoFutureLeaks:
     def test_signals_for_a_past_day_ignore_later_data(self, conn, cfg, as_of):
         past = as_of - timedelta(days=10)
         seed_daily(conn, "price.h100.together.ondemand", daily_points(as_of, 30, 3.99, 0.0))
-        seed_daily(conn, "price.h100.together.commit_91_180d",
-                   daily_points(past, 20, 3.19, 0.0) + [(as_of, 1.0)])
+        seed_daily(conn, "price.h100.together.commit_31_90d",
+                   daily_points(past, 20, 3.45, 0.0) + [(as_of, 1.0)])
         result = [s for s in signals.spread_spot_vs_reserved(conn, cfg, past)
                   if s.signal_key == "spread_spot_vs_reserved.h100"][0]
-        assert result.value == pytest.approx(3.99 / 3.19)
+        assert result.value == pytest.approx(3.99 / 3.45)
         assert result.inputs["n_history"] == 20
 
     def test_axes_read_the_signal_of_their_own_day(self, conn, cfg, as_of, monkeypatch):

@@ -20,6 +20,10 @@ gpu:
     vast:
       enabled: true
       tier: neocloud
+      # A marketplace, not a price list: its price is a median of whatever
+      # offers are up, so it is kept out of the list-price axis (see
+      # axes.price.exclude_kinds) and shown separately.
+      kind: marketplace
       # Vast matches gpu_name exactly, so it needs its own SKU spellings.
       names:
         h100: ["H100 SXM", "H100 NVL", "H100 PCIE"]
@@ -35,9 +39,11 @@ gpu:
       tier: neocloud
       # The highest-value source: a full commitment term structure per SKU.
       # Its page carries several price tables; the collector picks the one whose
-      # headers name both on-demand and 91-180 days, and reads every price from
-      # the column its header names. Positional parsing read the wrong term for
-      # six weeks after a "Preemptible Compute" column appeared (2026-09-03).
+      # headers name on-demand and at least one reserved term, and reads every
+      # price from the column its header names. Positional parsing read the
+      # wrong term for six weeks after a "Preemptible Compute" column appeared
+      # (2026-09-03); requiring the "91-180 days" column by name silenced the
+      # parser for three weeks after it became "91+ days" (2026-11-11).
       provides_commitment_curve: true
 
     coreweave:

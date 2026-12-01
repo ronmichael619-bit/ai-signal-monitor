@@ -7,6 +7,19 @@ observed today unless marked *(verified in production)*, which means it ran dail
 
 **Read the two red flags first** (§0). They change what this system can honestly claim.
 
+> **Addendum 2026-12-01 — November, from the page archive.**
+> Together: "91-180 days" and "181+ days" became one "91+ days" column showing
+> "Request Capacity" (2026-11-11), so the longest published term is now 31-90
+> days; "Preemptible Compute" was renamed "Preemptible" (11-13); price cells now
+> carry a "Checking…" placeholder; B200 and B300 were repriced up 13% and 15%
+> (11-13). Nebius served three more layouts in three days (10-19 split tables,
+> 10-20 on-demand only, from 10-21 one table again with the preemptible leg as
+> "from $X"). Crusoe moved to a column-by-column layout (10-23) and from 11-03
+> shows "Current on-demand" beside "New on-demand starting Dec 1, 2026" (H100
+> $3.90 -> $4.50, H200 $4.29 -> $5.40). CoreWeave raised every on-demand price on
+> 2026-12-01 (H100 +31%, H200 +29%, B200 +67%, GB200 +31%) and added B300
+> on-demand. All parsers read every archived day; see scripts/reread_archive.py.
+>
 > **Addendum 2026-10-18 — two layout changes observed in production.**
 > Together (A.2) now serves a fifth price column, "Preemptible Compute", in front
 > of on-demand, and the short reserved term reads "3-30 days" instead of

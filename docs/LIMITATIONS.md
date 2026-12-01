@@ -126,6 +126,21 @@ break have happened:
   change is an error; and the page itself is archived for 120 days so the
   history can be re-read. Prices outside a plausible band are still rejected.
 
+By December 2026 the record was three silent parsers in three months
+(Together, Nebius, Crusoe), each recovered from the page archive with
+`scripts/reread_archive.py` -- which is why the archive exists. A page lost to
+an interrupted write (two in November) cannot be recovered; archive writes are
+now atomic so that no longer happens.
+
+## The price axis is slow by design
+
+Since December the price axis is built from published list prices only. List
+prices move a few times a quarter, so the axis is flat most days and moves in
+steps when a provider reprices (CoreWeave and Crusoe both did on 2026-12-01).
+It no longer reacts to day-to-day tightness in the marketplace; the Vast price
+is shown beside it for that, but deliberately feeds no state, because the
+same marketplace already drives the availability axis.
+
 None of this catches a page that changes its *meaning* without changing its
 shape or breaking an invariant. The fingerprint narrows that gap; it cannot
 close it.

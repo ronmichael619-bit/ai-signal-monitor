@@ -212,7 +212,7 @@ class OpenRouterCollector(Collector):
 
         with make_client(timeout=45) as client:
             # Prices: documented endpoint, treated as required.
-            payload = get(client, cfg.get("models_url") or MODELS_URL, retries=1).json()
+            payload = get(client, cfg.get("models_url") or MODELS_URL).json()
             prices = parse_models(payload, cfg, as_of)
             out.extend(prices)
             log.info("openrouter: %d model prices", len(prices) // 2)
@@ -222,7 +222,7 @@ class OpenRouterCollector(Collector):
             for view in ("month", "week"):
                 try:
                     resp = get(client, cfg.get("rankings_url") or RANKINGS_URL,
-                               params={"view": view}, retries=1)
+                               params={"view": view})
                     payloads.append(resp.json())
                 except Exception as exc:  # noqa: BLE001
                     log.info("openrouter: volume view=%s unavailable (%s)", view, exc)
@@ -240,7 +240,7 @@ class OpenRouterCollector(Collector):
 
             try:
                 apps = parse_apps(get(client, cfg.get("apps_url") or APPS_URL,
-                                      params={"view": "week"}, retries=1).json(), as_of)
+                                      params={"view": "week"}).json(), as_of)
                 out.extend(apps)
             except Exception as exc:  # noqa: BLE001
                 log.info("openrouter: apps rankings unavailable (%s)", exc)

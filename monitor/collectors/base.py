@@ -64,18 +64,65 @@ def make_client(*, browser: bool = False, timeout: float = DEFAULT_TIMEOUT,
     return httpx.Client(timeout=timeout, headers=base, follow_redirects=True)
 
 
-def get(client: httpx.Client, url: str, *, retries: int = 1, **kwargs) -> httpx.Response:
+#: Statuses that heal by waiting. Any other 4xx will not, so it is not retried.
+RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+
+
+def _retry_after(resp: httpx.Response) -> float | None:
+    try:
+        return float(resp.headers.get("Retry-After", ""))
+    except ValueError:
+        return None
+
+
+def get(client: httpx.Client, url: str, *, retries: int = 2, **kwargs) -> httpx.Response:
+    """GET, retrying only the failures that fix themselves.
+
+    Connection errors and timeouts are retried with a growing pause: a laptop
+    that has just woken has no DNS for its first seconds, and "getaddrinfo
+    failed" was the most frequent way a day's reading was lost. 429 (Azure's
+    rate limit) and 5xx honour Retry-After, capped at a minute. A 404 or 403 is
+    raised at once -- waiting does not change the answer.
+    """
     last: Exception | None = None
     for attempt in range(retries + 1):
         try:
             resp = client.get(url, **kwargs)
-            resp.raise_for_status()
-            return resp
-        except Exception as exc:  # noqa: BLE001
+        except httpx.TransportError as exc:  # connect, DNS, TLS, timeouts
             last = exc
             if attempt < retries:
-                time.sleep(1.5 * (attempt + 1))
+                time.sleep(3.0 * (attempt + 1))
+            continue
+        if resp.status_code in RETRYABLE_STATUS and attempt < retries:
+            time.sleep(min(_retry_after(resp) or 5.0 * (attempt + 1), 60.0))
+            continue
+        resp.raise_for_status()
+        return resp
     raise last  # type: ignore[misc]
+
+
+def wait_for_network(hosts: tuple[str, ...] = ("openrouter.ai", "console.vast.ai"),
+                     timeout_seconds: float = 90.0, pause: float = 5.0) -> bool:
+    """Block until DNS answers for one of `hosts`, or the timeout passes.
+
+    The logon trigger fires three minutes after sign-in and the four-hourly one
+    can fire the moment the machine wakes; both found no network often enough
+    to cost whole days. Returns False if the network never came up, and the run
+    then proceeds anyway so the failures are recorded as data.
+    """
+    import socket
+
+    deadline = time.time() + timeout_seconds
+    while True:
+        for host in hosts:
+            try:
+                socket.getaddrinfo(host, 443)
+                return True
+            except OSError:
+                pass
+        if time.time() >= deadline:
+            return False
+        time.sleep(pause)
 
 
 class Collector(ABC):

@@ -33,9 +33,17 @@ axes:
     # through the providers quoted on both days cannot move when one leaves.
     # The neocloud tier is the rate an inference operator actually pays.
     tier: neocloud
+    # Marketplaces (Vast) are left out: list prices only. Vast's daily price
+    # swings with whichever offers are listed, and its offer count already IS
+    # the availability axis -- two axes from one small market fabricated a
+    # TRAINING_SPIKE on 2026-11-26. Vast's price is shown beside the index,
+    # smoothed, as context.
+    exclude_kinds: [marketplace]
     # A provider's previous quote still links the chain if it is at most this
-    # old, so a missed day does not drop a real price change.
-    link_gap_days: 4
+    # old. List prices are sticky and scrapers do break for weeks (Nebius:
+    # 2026-09-22 to 10-18); a repricing seen when a provider comes back is real
+    # and should move the index, so the window is generous.
+    link_gap_days: 30
   availability:
     # Weighting for the composite. The Vast.ai count is the only input that is
     # a true count rather than a price, so it carries the most weight; the
@@ -69,6 +77,9 @@ signals:
   spread_spot_vs_reserved:
     # Widening means the market is paying up for immediacy: tightening demand.
     # Alert only in the tail of the metric's own distribution.
+    # Committed leg: 31-90 days, the longest term Together has published without
+    # a break since August. (91-180 days was dropped on 2026-11-11.)
+    commit_term: commit_31_90d
     alert_percentile_high: 90
     alert_percentile_low: 10
   spread_newgen_vs_oldgen:
@@ -116,6 +127,10 @@ alerts:
     max_numbers: 4
     # A daily move smaller than this is not worth a line in the mail.
     min_move_pct: 2.0
+    # Published price changes (on-demand and 31-90 day) at least this large are
+    # listed by name in the daily mail, under "price list changes today".
+    reprice_min_pct: 5.0
+    reprice_max_lines: 6
   urgent:
     enabled: true
     # Only a confirmed state transition, or a threshold crossing held this long.
@@ -143,7 +158,16 @@ quality:
   provider_error_days: 2
   # How long a page-structure change stays flagged after it is first seen.
   layout_alert_days: 3
-  # OpenRouter's completed-day panel has carried 450-490 models since August.
+  # OpenRouter's completed-day panel has carried 450-520 models since August.
   min_openrouter_models: 400
   # Days without a completed token-volume day before it is an error.
   token_lag_days: 2
+  # A one-day list-price change at least this large is listed on the dashboard
+  # for a glance: usually a real repricing, but also what a misread looks like.
+  reprice_alert_pct: 25
+  # Series a provider stopped publishing on purpose. Documented once here
+  # instead of being reported as "dropped" every day for a month.
+  retired_series:
+    - "price.*.together.commit_91_180d"   # became "91+ days: Request Capacity", 2026-11-11
+    - "price.*.together.commit_181d_plus"
+    - "price.*.nebius.preemptible"        # now quoted as a "from $X" floor (spot_from), 2026-09-22

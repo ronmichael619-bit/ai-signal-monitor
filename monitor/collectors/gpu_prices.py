@@ -24,6 +24,7 @@ import gzip
 import hashlib
 import json
 import logging
+import os
 import re
 import shutil
 import statistics
@@ -149,16 +150,46 @@ def layout_obs(provider: str, as_of: date, signature: str) -> Observation:
     )
 
 
+#: Below this a "page" is an interrupted write or an error stub, not a page.
+MIN_PAGE_BYTES = 1024
+
+
+def _readable_gzip(path: Path) -> bool:
+    """Whether an archived page decompresses fully to something page-sized.
+
+    2026-11-18 left a valid but empty archive (the run was suspended by sleep
+    right after opening the file); 2026-11-30 a truncated one. Both count as
+    missing, so the next run of the day writes a real copy.
+    """
+    try:
+        size = 0
+        with gzip.open(path, "rb") as fh:
+            while chunk := fh.read(1 << 20):
+                size += len(chunk)
+        return size >= MIN_PAGE_BYTES
+    except (EOFError, OSError):
+        return False
+
+
 def archive_page(provider: str, as_of: date, text: str) -> None:
-    """Keep the first copy of each page per day, gzipped. Never fails the run."""
+    """Keep the first good copy of each page per day, gzipped. Never fails the run.
+
+    Written to a temporary name and renamed into place, so a run killed
+    mid-write (the machine slept, the watchdog fired) cannot leave a truncated
+    archive behind -- the old in-place write did, on 2026-11-30, and because an
+    existing file was never rewritten that day's page was lost for good. A
+    copy that does not decompress is replaced.
+    """
     try:
         day_dir = PAGES_DIR / as_of.isoformat()
         path = day_dir / f"{provider}.html.gz"
-        if path.exists():
+        if path.exists() and _readable_gzip(path):
             return
         day_dir.mkdir(parents=True, exist_ok=True)
-        with gzip.open(path, "wt", encoding="utf-8") as fh:
+        tmp = path.with_name(path.name + ".tmp")
+        with gzip.open(tmp, "wt", encoding="utf-8") as fh:
             fh.write(text)
+        os.replace(tmp, path)
     except OSError as exc:
         log.debug("could not archive the %s page: %s", provider, exc)
 
@@ -207,7 +238,7 @@ def fetch_vast(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
         if not wanted:
             continue
         query = {"gpu_name": {"in": list(wanted)}, "rentable": {"eq": True}, "limit": limit}
-        resp = get(client, VAST_URL, params={"q": json.dumps(query)}, retries=1)
+        resp = get(client, VAST_URL, params={"q": json.dumps(query)})
         offers = resp.json().get("offers") or []
         digest = payload_hash(len(offers))
         ts = _now_ts(as_of)
@@ -256,15 +287,20 @@ def fetch_vast(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
 # ---------------------------------------------------------------------------
 
 #: Term structure, shortest commitment first. Prices must not rise along it.
-TOGETHER_CURVE = ["ondemand", "commit_7_30d", "commit_31_90d", "commit_91_180d", "commit_181d_plus"]
+TOGETHER_CURVE = ["ondemand", "commit_7_30d", "commit_31_90d", "commit_91_180d",
+                  "commit_91d_plus", "commit_181d_plus"]
 
 
 def together_term(labels: tuple[str, ...]) -> str | None:
     """Map a column's stacked header labels onto a storage key.
 
-    The short reserved term was "7-30 days" until September 2026 and is
-    "3-30 days" now; both are stored as `commit_7_30d` so the series stays
-    continuous, and the printed label travels in `meta`.
+    Headers seen so far, all handled:
+      - short term "7-30 days" (to Sept 2026), "3-30 days" since -> commit_7_30d,
+        so the series stays continuous; the printed label travels in `meta`
+      - "91-180 days" and "181+ days" (to 2026-11-10), replaced by a single
+        "91+ days" on 2026-11-11 -> commit_91d_plus, a different term and so a
+        different key
+      - "Preemptible Compute" (2026-09-03), renamed "Preemptible" on 2026-11-13
     """
     text = " ".join(labels).lower()
     if "preemptible" in text:
@@ -277,14 +313,29 @@ def together_term(labels: tuple[str, ...]) -> str | None:
         return "commit_31_90d"
     if re.search(r"91\s*-\s*180", text):
         return "commit_91_180d"
+    if re.search(r"\b91\s*\+", text):
+        return "commit_91d_plus"
     if re.search(r"181\s*\+", text):
         return "commit_181d_plus"
     return None
 
 
+_PRICE = re.compile(r"\$\s*([0-9]+(?:\.[0-9]+)?)")
+
+
 def _money(text: str) -> float | None:
-    m = re.fullmatch(r"\$\s*([0-9]+(?:\.[0-9]+)?)", (text or "").strip())
-    return float(m.group(1)) if m else None
+    """The one price in a cell, or None.
+
+    Cells carry decoration that is not part of the price: since November the
+    live page appends an availability placeholder ("$3.99Checking…"). A cell
+    holding two prices (a struck-through list price beside a promotion) is
+    ambiguous and returns None rather than guessing which one applies.
+    """
+    cleaned = (text or "").strip()
+    prices = _PRICE.findall(cleaned)
+    if len(prices) != 1 or not cleaned.startswith("$"):
+        return None
+    return float(prices[0])
 
 
 def term_structure_violation(prices: dict[str, float]) -> str | None:
@@ -306,15 +357,18 @@ def parse_together(html: str, skus: dict, as_of: date) -> list[Observation]:
 
     The page carries several price tables (dedicated inference, cluster
     on-demand, the commitment table). The commitment table is the one whose
-    headers include both an on-demand column and a 91-180 day column, and each
-    price is read from the column whose header names its term -- never from
-    its position, which is how a new "Preemptible Compute" column once shifted
-    every stored price one term to the left.
+    headers include an on-demand column and at least one reserved term, and
+    each price is read from the column whose header names its term -- never
+    from its position, which is how a new "Preemptible Compute" column once
+    shifted every stored price one term to the left.
+
+    Selecting the table by one specific term ("91-180 days") is how this
+    parser went silent on 2026-11-11, when that column was renamed "91+ days".
     """
     table = None
     for candidate in extract_tables(html):
         terms = [together_term(lab) for lab in candidate.column_labels()]
-        if "ondemand" in terms and "commit_91_180d" in terms:
+        if "ondemand" in terms and any(t and t.startswith("commit_") for t in terms):
             table = candidate
             break
     if table is None:
@@ -369,7 +423,7 @@ def parse_together(html: str, skus: dict, as_of: date) -> list[Observation]:
 
 
 def fetch_together(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
-    html = get(client, TOGETHER_URL, retries=1, headers={"User-Agent": BROWSER_UA}).text
+    html = get(client, TOGETHER_URL, headers={"User-Agent": BROWSER_UA}).text
     archive_page("together", as_of, html)
     return parse_together(html, skus, as_of)
 
@@ -443,7 +497,7 @@ def parse_coreweave(html: str, skus: dict, as_of: date) -> list[Observation]:
 
 
 def fetch_coreweave(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
-    html = get(client, COREWEAVE_URL, retries=1, headers={"User-Agent": BROWSER_UA}).text
+    html = get(client, COREWEAVE_URL, headers={"User-Agent": BROWSER_UA}).text
     archive_page("coreweave", as_of, html)
     return parse_coreweave(html, skus, as_of)
 
@@ -453,103 +507,99 @@ def fetch_coreweave(client, cfg: dict, skus: dict, as_of: date) -> list[Observat
 # ---------------------------------------------------------------------------
 
 
-_NEBIUS_ROW = re.compile(
-    r"(HGX\s+[A-Z0-9]+|GB\d+\s*NVL\d*)\s*\|\s*[\d-]+\s*\|\s*[\d-]+\s*\|\s*(from\s+)?\$([0-9]+(?:\.[0-9]+)?)",
+_NEBIUS_HEADER = re.compile(
+    r"(?:((?:On-demand\s+|Preemptible\s+)?NVIDIA GPU Instances)\s*\|\s*)?"
+    r"Item\s*\|\s*vCPUs\s*\|\s*RAM,\s*GB((?:\s*\|\s*[^|]*?GPU-hour[^|]*)+)",
     re.I,
 )
+_NEBIUS_VALUE = re.compile(r"(from\s+)?\$\s*([0-9]+(?:\.[0-9]+)?)\**", re.I)
 
 
 def parse_nebius(html: str, skus: dict, as_of: date) -> list[Observation]:
-    """Two layouts are understood, and anything else is refused.
+    """Read every Nebius GPU price table by its column headings.
 
-    Until 2026-09-22 one table carried `Preemptible, GPU-hour` and
-    `On-demand, GPU-hour` side by side. Since then the page has two separate
-    tables: "NVIDIA GPU Instances" (a single `GPU-hour` column, on-demand) and
-    "Preemptible NVIDIA GPU Instances" (`Spot price, GPU-hour*`, quoted as
-    "from $X"). The spot figure is a floor, not a clearing price, so it is
-    stored under its own key and kept out of the preemptible series.
+    Four layouts have been served, three of them within three days:
 
-    Reading a cheaper column as "reserved" would invert the commitment spread,
-    so the header is verified before any row is parsed.
+      to 2026-09-22  one table, `Preemptible, GPU-hour | On-demand, GPU-hour`
+      2026-10-18/19  "NVIDIA GPU Instances" (`GPU-hour`) plus a separate
+                     "Preemptible NVIDIA GPU Instances" (`Spot price, GPU-hour*`)
+      2026-10-20     "On-demand NVIDIA GPU Instances" only
+      2026-10-21 on  one table again, `Preemptible, GPU-hour * | On-demand,
+                     GPU-hour`, the cheap leg quoted as "from $X"
+
+    Each version broke a parser written for the one before. This one finds
+    every `Item | vCPUs | RAM, GB | ...GPU-hour...` header, classifies each
+    price column by its label (preemptible or spot = the cheap leg, otherwise
+    on-demand), and walks the rows beneath it. A cheap-leg price quoted as
+    "from $X" is a floor, not a clearing price, and is stored apart as
+    `spot_from`; a plain one continues the old `preemptible` series.
     """
     text = _plain_text(html)
-    if re.search(r"Preemptible,\s*GPU-hour", text, re.I):
-        return _parse_nebius_combined(text, skus, as_of)
-
-    ondemand_at = re.search(r"NVIDIA GPU Instances\s*\|\s*Item\s*\|\s*vCPUs\s*\|\s*RAM,\s*GB\s*\|\s*GPU-hour",
-                            text, re.I)
-    spot_at = re.search(r"Preemptible NVIDIA GPU Instances\s*\|\s*Item\s*\|\s*vCPUs\s*\|\s*RAM,\s*GB"
-                        r"\s*\|\s*Spot price,\s*GPU-hour", text, re.I)
-    if not ondemand_at:
+    headers = list(_NEBIUS_HEADER.finditer(text))
+    if not headers:
         log.info("nebius: no recognised price table header -- layout changed")
         return []
 
-    signature = " || ".join(m.group(0) for m in (ondemand_at, spot_at) if m)
+    signature_parts: list[str] = []
+    readings: dict[str, tuple[float, dict]] = {}
+    for header in headers:
+        title = (header.group(1) or "").strip()
+        columns = [c.strip() for c in header.group(2).split("|") if c.strip()]
+        signature_parts.append(f"{title or 'table'}: {' / '.join(columns)}")
+        cheap = [bool(re.search(r"preemptible|spot", f"{title} {c}", re.I))
+                 and not re.search(r"on[\s-]?demand", c, re.I) for c in columns]
+
+        cells = [c.strip() for c in text[header.end():].split("|")]
+        cells = [c for c in cells if c]
+        width = 3 + len(columns)
+        i = 0
+        while i + width <= len(cells):
+            name, vcpu, ram = cells[i], cells[i + 1], cells[i + 2]
+            if not re.match(r"(NVIDIA|AMD)\b", name, re.I) \
+                    or not re.fullmatch(r"[\d\s-]+", vcpu) or not re.fullmatch(r"[\d\s-]+", ram):
+                break
+            values = cells[i + 3: i + width]
+            i += width
+            sku = classify(name, skus)
+            if not sku:
+                continue
+            for column, is_cheap, raw in zip(columns, cheap, values):
+                m = _NEBIUS_VALUE.fullmatch(raw)
+                if not m:
+                    continue  # "Contact us", "-"
+                price, floor = float(m.group(2)), bool(m.group(1))
+                if not MIN_RATE <= price <= MAX_RATE:
+                    continue
+                if is_cheap:
+                    leg = "spot_from" if floor else "preemptible"
+                elif floor:
+                    continue  # an on-demand "from" price is a range, not a rate
+                else:
+                    leg = "ondemand"
+                readings.setdefault(f"price.{sku}.nebius.{leg}",
+                                    (price, {"column": column, "table": title or None}))
+
+    signature = " || ".join(signature_parts)
     digest = payload_hash(signature)
     out: list[Observation] = [layout_obs("nebius", as_of, signature)]
-
-    end = spot_at.start() if spot_at and spot_at.start() > ondemand_at.end() else len(text)
-    seen: set[str] = set()
-    for m in _NEBIUS_ROW.finditer(text[ondemand_at.end():end]):
-        sku = classify(m.group(1), skus)
-        price = float(m.group(3))
-        if not sku or sku in seen or m.group(2) or not (MIN_RATE <= price <= MAX_RATE):
-            continue
-        seen.add(sku)
-        out.append(_obs(f"price.{sku}.nebius.ondemand", as_of, price, source="nebius",
-                        meta={"basis": "published on-demand, per GPU-hour", "layout": "split"},
-                        digest=digest))
-
-    if spot_at:
-        section = text[spot_at.end(): spot_at.end() + 3000]
-        stop = re.search(r"CPU-only instances", section, re.I)
-        section = section[: stop.start()] if stop else section
-        seen_spot: set[str] = set()
-        for m in _NEBIUS_ROW.finditer(section):
-            sku = classify(m.group(1), skus)
-            price = float(m.group(3))
-            if not sku or sku in seen_spot or not (MIN_RATE <= price <= MAX_RATE):
-                continue
-            seen_spot.add(sku)
-            out.append(_obs(f"price.{sku}.nebius.spot_from", as_of, price, source="nebius",
-                            tag=Tag.PROXY,
-                            meta={"note": "advertised spot floor ('from $X'), not a clearing "
-                                          "price; not part of the availability composite",
-                                  "layout": "split"},
-                            digest=digest))
-    return out
-
-
-def _parse_nebius_combined(text: str, skus: dict, as_of: date) -> list[Observation]:
-    """The pre-2026-09-22 layout: preemptible and on-demand on one row."""
-    digest = payload_hash(len(text))
-    out: list[Observation] = []
-    seen: set[str] = set()
-    # Row: NVIDIA HGX H100 | 16 | 200 | $2.15 | $3.85
-    #      (vCPUs and RAM sit between the label and the two price cells)
-    for m in re.finditer(
-        r"(HGX\s+[A-Z0-9]+|GB\d+\s*NVL\d*)((?:\s*\|\s*[\d.,-]+)*)\s*\|\s*\$([0-9.]+)\s*\|\s*\$([0-9.]+)",
-        text, re.I,
-    ):
-        sku = classify(m.group(1), skus)
-        if not sku or sku in seen:
-            continue
-        preempt, ondemand = float(m.group(3)), float(m.group(4))
-        if not (MIN_RATE <= preempt <= MAX_RATE and MIN_RATE <= ondemand <= MAX_RATE):
-            continue
-        seen.add(sku)
-        out.append(_obs(f"price.{sku}.nebius.ondemand", as_of, ondemand, source="nebius",
-                        meta={"basis": "published on-demand, per GPU-hour"}, digest=digest))
-        out.append(_obs(f"price.{sku}.nebius.preemptible", as_of, preempt, source="nebius",
-                        tag=Tag.PROXY,
-                        meta={"note": "preemptible, not a term commitment; "
-                                      "feeds the availability axis"},
-                        digest=digest))
+    for key, (price, where) in readings.items():
+        leg = key.rsplit(".", 1)[1]
+        meta = {"basis": "published price, per GPU-hour", **where}
+        if leg == "spot_from":
+            meta["note"] = ("advertised spot floor ('from $X'), not a clearing price; "
+                            "not part of the availability composite")
+        elif leg == "preemptible":
+            meta["note"] = "preemptible, not a term commitment; feeds the availability axis"
+        out.append(_obs(key, as_of, price, source="nebius",
+                        tag=Tag.FACT if leg == "ondemand" else Tag.PROXY,
+                        meta=meta, digest=digest).model_copy(update={"collector_version": "3"}))
+    if len(out) == 1:
+        log.info("nebius: price table found but no rows parsed")
     return out
 
 
 def fetch_nebius(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
-    html = get(client, NEBIUS_URL, retries=1, headers={"User-Agent": BROWSER_UA}).text
+    html = get(client, NEBIUS_URL, headers={"User-Agent": BROWSER_UA}).text
     archive_page("nebius", as_of, html)
     return parse_nebius(html, skus, as_of)
 
@@ -558,39 +608,124 @@ def fetch_nebius(client, cfg: dict, skus: dict, as_of: date) -> list[Observation
 # Crusoe / RunPod / Lambda -- on-demand only
 # ---------------------------------------------------------------------------
 
+_CRUSOE_PRICE = re.compile(r"\$\s*([0-9]+(?:\.[0-9]+)?)\s*/\s*GPU-hr", re.I)
+
+
+def _crusoe_value(cell: str) -> float | None:
+    m = _CRUSOE_PRICE.fullmatch(cell.strip())
+    return float(m.group(1)) if m else None
+
+
+def _is_crusoe_value(cell: str) -> bool:
+    return bool(_CRUSOE_PRICE.fullmatch(cell)) or bool(
+        re.fullmatch(r"(Contact\s+\w+|No change|-)", cell, re.I))
+
 
 def parse_crusoe(html: str, skus: dict, as_of: date) -> list[Observation]:
+    """Read the GPU table under "GPU model", in either orientation.
+
+    Three layouts have been served:
+
+      to 2026-10-22  one row per GPU: `NVIDIA H100 | 80GB | HGX | $3.90/GPU-hr |
+                     Contact sales` (columns On-demand, Current spot)
+      2026-10-23     the same two columns, but rendered column by column: every
+                     GPU name first, then every on-demand cell, then every spot
+                     cell
+      2026-11-03 on  column by column, with "Current on-demand" and "New
+                     on-demand starting Dec 1, 2026"
+
+    The old row regex also reached past a "Contact sales" cell into the next
+    table on the page, which is how B200 was stored at $9.65 -- a managed-
+    inference price -- on 2026-10-22. Here a row's values are only ever the
+    cells of that row, or of that row's position in each column, and a column
+    whose length does not match the number of GPUs is refused rather than
+    aligned by guesswork.
+
+    When the page announces a new on-demand price with a start date, the
+    stored on-demand price is the one in force on the day of the reading; the
+    other travels in `meta`.
+    """
     text = _plain_text(html)
-    digest = payload_hash(len(text))
-    out, seen = [], set()
-    # Row: NVIDIA H100 | 80GB | HGX | $3.90/GPU-hr | Contact sales
-    # Columns are `On-demand` then `Current spot`; spot is usually "Contact sales".
-    # Kept as a single bounded quantifier -- a nested one backtracks
-    # catastrophically on this page and hangs the run.
-    row = re.compile(
-        r"NVIDIA\s+([A-Z0-9]+)[^$]{0,80}?\$([0-9]+\.[0-9]{2})\s*/\s*GPU-hr", re.I
-    )
-    spot_next = re.compile(r"^\s*\|\s*\$([0-9]+\.[0-9]{2})\s*/\s*GPU-hr", re.I)
-    for m in row.finditer(text):
-        sku = classify(m.group(1), skus)
-        price = float(m.group(2))
-        if not sku or sku in seen or not (MIN_RATE <= price <= MAX_RATE):
-            continue
+    header = re.search(
+        r"GPU model\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|(?:\s*(starting\s+[^|]+?)\s*\|)?", text, re.I)
+    if not header:
+        log.info("crusoe: GPU table header not found -- layout changed")
+        return []
+    col1, col2, starting = header.group(1), header.group(2), header.group(3)
+    section = text[header.end():]
+    stop = re.search(r"CPU instances pricing|CPU Type", section, re.I)
+    section = section[: stop.start()] if stop else section[:6000]
+    # "$8.96 | / | GPU-hr" -> "$8.96/GPU-hr": one cell per price in both layouts.
+    section = re.sub(r"\$\s*([0-9.]+)\s*\|\s*/\s*\|\s*GPU-hr", r"$\1/GPU-hr", section)
+    cells = [c.strip() for c in section.split("|") if c.strip()]
+
+    entries: list[dict] = []
+    for cell in cells:
+        if re.match(r"(NVIDIA|AMD)\s", cell):
+            entries.append({"name": cell, "values": []})
+        elif _is_crusoe_value(cell) and entries:
+            entries[-1]["values"].append(cell)  # row layout; columns are redone below
+        # anything else is a memory size or form factor (80GB, HGX, NVL72)
+
+    first_value = next((i for i, c in enumerate(cells) if _is_crusoe_value(c)), None)
+    last_name = max((i for i, c in enumerate(cells) if re.match(r"(NVIDIA|AMD)\s", c)), default=-1)
+    columnar = first_value is not None and first_value > last_name
+    if columnar:
+        values = [c for c in cells[first_value:] if _is_crusoe_value(c)]
+        n = len(entries)
+        if n == 0 or len(values) not in (n, 2 * n):
+            log.warning("crusoe: %d values for %d GPUs -- columns do not line up, refusing",
+                        len(values), n)
+            return []
+        for k, entry in enumerate(entries):
+            entry["values"] = [values[k]] + ([values[n + k]] if len(values) == 2 * n else [])
+        layout = "columns"
+    else:
+        layout = "rows"
+
+    effective_from: date | None = None
+    future = bool(re.search(r"\bnew\b", col2, re.I))
+    if future and starting:
+        try:
+            effective_from = datetime.strptime(
+                re.sub(r"(?i)^starting\s+", "", starting).strip(), "%b %d, %Y").date()
+        except ValueError:
+            effective_from = None
+    spot_column = bool(re.search(r"spot", col2, re.I))
+
+    signature = f"GPU model | {col1} | {col2}" + (f" | {starting}" if starting else "") + f" [{layout}]"
+    digest = payload_hash(signature)
+    out: list[Observation] = [layout_obs("crusoe", as_of, signature)]
+    seen: set[str] = set()
+    for entry in entries:
+        sku = classify(entry["name"], skus)
+        if not sku or sku in seen:
+            continue  # A100 appears twice (SXM, PCIe); the first is SXM
         seen.add(sku)
-        out.append(_obs(f"price.{sku}.crusoe.ondemand", as_of, price, source="crusoe",
-                        meta={"basis": "published on-demand, per GPU-hr"}, digest=digest))
-        # The spot column, when it carries a number rather than "Contact sales".
-        tail = spot_next.match(text[m.end(): m.end() + 40])
-        if tail and MIN_RATE <= float(tail.group(1)) <= MAX_RATE:
-            out.append(_obs(f"price.{sku}.crusoe.spot", as_of, float(tail.group(1)),
-                            source="crusoe", tag=Tag.PROXY,
-                            meta={"note": "unsold capacity; feeds the availability axis"},
-                            digest=digest))
+        current = _crusoe_value(entry["values"][0]) if entry["values"] else None
+        second = _crusoe_value(entry["values"][1]) if len(entry["values"]) > 1 else None
+        price, meta = current, {"basis": "published on-demand, per GPU-hr", "layout": layout,
+                                "column": col1}
+        if future:
+            meta.update({"current": current, "announced": second,
+                         "announced_from": effective_from.isoformat() if effective_from else None})
+            if second is not None and effective_from is not None and as_of >= effective_from:
+                price, meta["column"] = second, f"{col2} {starting or ''}".strip()
+        if price is not None and MIN_RATE <= price <= MAX_RATE:
+            out.append(_obs(f"price.{sku}.crusoe.ondemand", as_of, price, source="crusoe",
+                            meta=meta, digest=digest).model_copy(update={"collector_version": "3"}))
+        if spot_column and second is not None and MIN_RATE <= second <= MAX_RATE:
+            out.append(_obs(f"price.{sku}.crusoe.spot", as_of, second, source="crusoe",
+                            tag=Tag.PROXY,
+                            meta={"note": "unsold capacity; feeds the availability axis",
+                                  "layout": layout}, digest=digest))
+    if len(out) == 1:
+        log.info("crusoe: GPU table found but no prices parsed")
     return out
 
 
 def fetch_crusoe(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
-    html = get(client, CRUSOE_URL, retries=1, headers={"User-Agent": BROWSER_UA}).text
+    html = get(client, CRUSOE_URL, headers={"User-Agent": BROWSER_UA}).text
     archive_page("crusoe", as_of, html)
     return parse_crusoe(html, skus, as_of)
 
@@ -619,7 +754,7 @@ def parse_runpod(html: str, skus: dict, as_of: date) -> list[Observation]:
 
 
 def fetch_runpod(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
-    html = get(client, RUNPOD_URL, retries=1, headers={"User-Agent": BROWSER_UA}).text
+    html = get(client, RUNPOD_URL, headers={"User-Agent": BROWSER_UA}).text
     archive_page("runpod", as_of, html)
     return parse_runpod(html, skus, as_of)
 
@@ -651,7 +786,7 @@ def parse_lambda(html: str, skus: dict, as_of: date) -> list[Observation]:
 
 
 def fetch_lambda(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
-    html = get(client, LAMBDA_URL, retries=1, headers={"User-Agent": BROWSER_UA}).text
+    html = get(client, LAMBDA_URL, headers={"User-Agent": BROWSER_UA}).text
     archive_page("lambda", as_of, html)
     return parse_lambda(html, skus, as_of)
 
@@ -685,7 +820,7 @@ def parse_aws(payload: dict, as_of: date) -> list[Observation]:
 
 
 def fetch_aws(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]:
-    payload = get(client, AWS_URL, retries=1, headers={"User-Agent": BROWSER_UA}).json()
+    payload = get(client, AWS_URL, headers={"User-Agent": BROWSER_UA}).json()
     return parse_aws(payload, as_of)
 
 
@@ -740,7 +875,7 @@ def fetch_azure(client, cfg: dict, skus: dict, as_of: date) -> list[Observation]
     url: str | None = AZURE_URL
     page = 0
     while url and page < 5:
-        payload = get(client, url, retries=1, params=params if page == 0 else None).json()
+        payload = get(client, url, params=params if page == 0 else None).json()
         items.extend(payload.get("Items") or [])
         url = payload.get("NextPageLink")
         page += 1

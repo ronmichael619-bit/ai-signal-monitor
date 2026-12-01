@@ -10,6 +10,9 @@
 #                 providers' pricing pages, so it stays out of the public release.
 #   results       Committed to the "reports" branch after every run. The daily
 #                 neocloud brief reads latest/facts.json from there.
+#
+# Run by hand: Actions -> daily-signal-run -> Run workflow ("force" collects
+# even within 150 minutes of the previous collection).
 
 name: daily-signal-run
 

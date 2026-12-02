@@ -347,7 +347,8 @@ carry real history and `basket_relative` works immediately.
 
 **Where it runs:** GitHub Actions, in the public repository
 `ronmichael619-bit/ai-signal-monitor` (`.github/workflows/daily.yml`), four
-times a day at 04:17, 10:17, 16:17 and 22:17 UTC. No home computer needs to be
+times a day at 02:17, 08:17, 14:17 and 20:17 UTC (GitHub often starts them up
+to two hours late). No home computer needs to be
 on. Each run:
 
 1. runs the tests, then restores the database from the `monitor-db` release

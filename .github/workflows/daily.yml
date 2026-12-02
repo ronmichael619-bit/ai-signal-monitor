@@ -18,9 +18,11 @@ name: daily-signal-run
 
 on:
   schedule:
-    # 04:17 UTC = 06:17 in Israel in winter, 07:17 in summer: ahead of the
-    # 08:46 brief. Odd minutes, because GitHub delays runs queued on the hour.
-    - cron: "17 4,10,16,22 * * *"
+    # 02:17 UTC = 04:17 in Israel in winter, 05:17 in summer. GitHub starts
+    # scheduled runs late, about two hours late on 2026-12-01/02, and the 08:46
+    # brief needs the morning run finished. Odd minutes, because GitHub delays
+    # runs queued on the hour even more.
+    - cron: "17 2,8,14,20 * * *"
   workflow_dispatch:
     inputs:
       force:

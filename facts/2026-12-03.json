@@ -1,0 +1,1460 @@
+{
+ "as_of": "2026-12-03",
+ "generated_at": "2026-12-03T00:14:02",
+ "windows_days": [
+  7,
+  28,
+  84
+ ],
+ "coverage": {
+  "first_day": "2026-08-06",
+  "days_collected_last_7": 7,
+  "days_collected_last_28": 27,
+  "providers_reporting_today": 8,
+  "providers_configured": 9
+ },
+ "state": {
+  "candidate": "NO_PATTERN",
+  "label_he": "אין צירוף מובהק",
+  "confirmed": null,
+  "days_in_state": 37,
+  "axes": {
+   "availability": {
+    "label_he": "נדירות קיבולת",
+    "direction": "down",
+    "direction_he": "יורד",
+    "usable": true
+   },
+   "price": {
+    "label_he": "מחיר",
+    "direction": "up",
+    "direction_he": "עולה",
+    "usable": true
+   },
+   "tokens": {
+    "label_he": "נפח טוקנים",
+    "direction": "flat",
+    "direction_he": "שטוח",
+    "usable": true
+   }
+  }
+ },
+ "metrics": [
+  {
+   "key": "price_index_h100",
+   "label_he": "מדד מחירון H100 (ניאו-קלאוד, משורשר)",
+   "unit": "$ לשעת GPU",
+   "tag": "estimate",
+   "meaning_he": "עולה = ספקים מפרסמים מחירים גבוהים יותר",
+   "trend": {
+    "now": 4.46,
+    "date": "2026-12-03",
+    "d7": 4.16,
+    "chg7_pct": 7.1,
+    "d28": 4.07,
+    "chg28_pct": 9.6,
+    "d84": 3.95,
+    "chg84_pct": 13.0
+   }
+  },
+  {
+   "key": "price_index_h200",
+   "label_he": "מדד מחירון H200 (ניאו-קלאוד, משורשר)",
+   "unit": "$ לשעת GPU",
+   "tag": "estimate",
+   "meaning_he": "עולה = ספקים מפרסמים מחירים גבוהים יותר",
+   "trend": {
+    "now": 5.34,
+    "date": "2026-12-03",
+    "d7": 4.84,
+    "chg7_pct": 10.2,
+    "d28": 4.84,
+    "chg28_pct": 10.2,
+    "d84": 4.52,
+    "chg84_pct": 18.0
+   }
+  },
+  {
+   "key": "price_index_b200",
+   "label_he": "מדד מחירון B200 (ניאו-קלאוד, משורשר)",
+   "unit": "$ לשעת GPU",
+   "tag": "estimate",
+   "meaning_he": "עולה = ספקים מפרסמים מחירים גבוהים יותר",
+   "trend": {
+    "now": 9.06,
+    "date": "2026-12-03",
+    "d7": 8.06,
+    "chg7_pct": 12.4,
+    "d28": 7.65,
+    "chg28_pct": 18.4,
+    "d84": 7.27,
+    "chg84_pct": 24.7
+   }
+  },
+  {
+   "key": "vast_price_h100",
+   "label_he": "מחיר H100 בשוק החופשי Vast (חציון 7 ימים)",
+   "unit": "$ לשעת GPU",
+   "tag": "proxy",
+   "meaning_he": "הקשר בלבד; לא מזין את ציר המחיר",
+   "trend": {
+    "now": 2.6,
+    "date": "2026-12-03",
+    "d7": 2.58,
+    "chg7_pct": 1.0,
+    "d28": 2.67,
+    "chg28_pct": -2.3,
+    "d84": 2.67,
+    "chg84_pct": -2.4
+   }
+  },
+  {
+   "key": "vast_offers_h100",
+   "label_he": "הצעות H100 פנויות ב-Vast (חציון 7 ימים)",
+   "unit": "הצעות",
+   "tag": "fact",
+   "meaning_he": "יורד = פחות קיבולת פנויה, כלומר יותר מחסור",
+   "trend": {
+    "now": 18.0,
+    "date": "2026-12-03",
+    "d7": 16.0,
+    "chg7_pct": 12.5,
+    "d28": 22.0,
+    "chg28_pct": -18.2,
+    "d84": 45.0,
+    "chg84_pct": -60.0
+   }
+  },
+  {
+   "key": "availability_index_h100",
+   "label_he": "מדד נדירות קיבולת H100 (0 שפע – 100 נדיר)",
+   "unit": "נקודות",
+   "tag": "proxy",
+   "meaning_he": "עולה = קיבולת נדירה יותר",
+   "trend": {
+    "now": 46.2,
+    "date": "2026-12-03",
+    "d7": 98.6,
+    "chg7_pct": -53.1,
+    "d28": 78.6,
+    "chg28_pct": -41.2,
+    "d84": 61.1,
+    "chg84_pct": -24.4
+   }
+  },
+  {
+   "key": "tokens_trillion_per_day",
+   "label_he": "טוקני פלט ביום ב-OpenRouter (ממוצע 7 ימים)",
+   "unit": "טריליון",
+   "tag": "fact",
+   "meaning_he": "עולה = יותר שימוש בפועל",
+   "trend": {
+    "now": 5.12,
+    "date": "2026-12-01",
+    "d7": 4.89,
+    "chg7_pct": 4.7,
+    "d28": 4.65,
+    "chg28_pct": 10.1,
+    "d84": 3.06,
+    "chg84_pct": 67.1
+   }
+  },
+  {
+   "key": "token_price_weighted",
+   "label_he": "מחיר ממוצע לטוקן פלט, משוקלל לפי נפח",
+   "unit": "$ למיליון טוקנים",
+   "tag": "estimate",
+   "meaning_he": "יורד = כל דולר קונה יותר מחשוב",
+   "trend": {
+    "now": 2.02,
+    "date": "2026-12-03",
+    "d7": 1.89,
+    "chg7_pct": 6.7,
+    "d28": 2.12,
+    "chg28_pct": -4.8,
+    "d84": 2.03,
+    "chg84_pct": -0.4
+   }
+  },
+  {
+   "key": "implied_revenue_musd_per_day",
+   "label_he": "הכנסה גלומה מטוקנים ב-OpenRouter",
+   "unit": "מיליון $ ביום",
+   "tag": "estimate",
+   "meaning_he": "נפח כפול מחירון; נפח עולה וזה יורד = שחיקת מרווחים",
+   "trend": {
+    "now": 9.33,
+    "date": "2026-12-03",
+    "d7": 8.48,
+    "chg7_pct": 10.0,
+    "d28": 8.64,
+    "chg28_pct": 7.9,
+    "d84": 6.16,
+    "chg84_pct": 51.3
+   }
+  },
+  {
+   "key": "spread_ondemand_over_31_90d_h100",
+   "label_he": "פרמיית מיידיות H100: מחיר מיידי חלקי מחויבות 31-90 יום (Together)",
+   "unit": "יחס",
+   "tag": "estimate",
+   "meaning_he": "מתרחב = משלמים יותר כדי לא להתחייב; סימן לביקוש מתהדק",
+   "trend": {
+    "now": 1.16,
+    "date": "2026-12-03",
+    "d7": 1.16,
+    "chg7_pct": 0.0,
+    "d28": 1.16,
+    "chg28_pct": 0.0,
+    "d84": 1.16,
+    "chg84_pct": 0.0
+   }
+  },
+  {
+   "key": "spread_ondemand_over_31_90d_h200",
+   "label_he": "פרמיית מיידיות H200: מחיר מיידי חלקי מחויבות 31-90 יום (Together)",
+   "unit": "יחס",
+   "tag": "estimate",
+   "meaning_he": "מתרחב = משלמים יותר כדי לא להתחייב; סימן לביקוש מתהדק",
+   "trend": {
+    "now": 1.44,
+    "date": "2026-12-03",
+    "d7": 1.44,
+    "chg7_pct": 0.0,
+    "d28": 1.44,
+    "chg28_pct": 0.0,
+    "d84": 1.44,
+    "chg84_pct": 0.0
+   }
+  },
+  {
+   "key": "spread_ondemand_over_31_90d_b200",
+   "label_he": "פרמיית מיידיות B200: מחיר מיידי חלקי מחויבות 31-90 יום (Together)",
+   "unit": "יחס",
+   "tag": "estimate",
+   "meaning_he": "מתרחב = משלמים יותר כדי לא להתחייב; סימן לביקוש מתהדק",
+   "trend": {
+    "now": 1.16,
+    "date": "2026-12-03",
+    "d7": 1.16,
+    "chg7_pct": 0.0,
+    "d28": 1.05,
+    "chg28_pct": 10.6,
+    "d84": 1.05,
+    "chg84_pct": 10.6
+   }
+  },
+  {
+   "key": "spread_ondemand_over_31_90d_b300",
+   "label_he": "פרמיית מיידיות B300: מחיר מיידי חלקי מחויבות 31-90 יום (Together)",
+   "unit": "יחס",
+   "tag": "estimate",
+   "meaning_he": "מתרחב = משלמים יותר כדי לא להתחייב; סימן לביקוש מתהדק",
+   "trend": {
+    "now": 1.16,
+    "date": "2026-12-03",
+    "d7": 1.16,
+    "chg7_pct": 0.0,
+    "d28": null,
+    "chg28_pct": null,
+    "d84": null,
+    "chg84_pct": null
+   }
+  },
+  {
+   "key": "newgen_b200_over_h100",
+   "label_he": "B200 חלקי H100 אצל אותם ספקים",
+   "unit": "יחס",
+   "tag": "estimate",
+   "meaning_he": "יורד = חולשה בדור החדש (שחיקת הישן היא ברירת המחדל)",
+   "trend": {
+    "now": 2.07,
+    "date": "2026-12-03",
+    "d7": 2.07,
+    "chg7_pct": 0.0,
+    "d28": 2.05,
+    "chg28_pct": 0.8,
+    "d84": 2.05,
+    "chg84_pct": 0.8
+   }
+  },
+  {
+   "key": "newgen_b300_over_h200",
+   "label_he": "B300 חלקי H200 אצל אותם ספקים",
+   "unit": "יחס",
+   "tag": "estimate",
+   "meaning_he": "יורד = חולשה בדור החדש (שחיקת הישן היא ברירת המחדל)",
+   "trend": {
+    "now": 1.96,
+    "date": "2026-12-03",
+    "d7": 1.92,
+    "chg7_pct": 2.3,
+    "d28": 1.79,
+    "chg28_pct": 9.4,
+    "d84": 1.81,
+    "chg84_pct": 8.3
+   }
+  },
+  {
+   "key": "nebius_spot_h100",
+   "label_he": "מחיר spot של H100 ב-Nebius (ממוצע האזורים, יום UTC)",
+   "unit": "$ לשעת GPU",
+   "tag": "fact",
+   "meaning_he": "קיבולת פנויה שניתנת לקטיעה; יורד אל הרצפה = קיבולת עומדת, עולה = פחות עודף",
+   "trend": {
+    "now": 1.13,
+    "date": "2026-12-01",
+    "d7": 1.14,
+    "chg7_pct": -0.7,
+    "d28": null,
+    "chg28_pct": null,
+    "d84": null,
+    "chg84_pct": null
+   }
+  },
+  {
+   "key": "nebius_spot_floor_pct_h100",
+   "label_he": "אחוז השעות במחיר הרצפה, H100 ב-Nebius (ממוצע 7 ימים)",
+   "unit": "אחוז",
+   "tag": "fact",
+   "meaning_he": "עולה = יותר קיבולת עומדת; עלייה שנמשכת חודשיים בכמה אזורים = אזהרת עודף היצע",
+   "trend": {
+    "now": 43.0,
+    "date": "2026-12-01",
+    "d7": 9.0,
+    "chg7": 34.0,
+    "d28": null,
+    "chg28": null,
+    "d84": null,
+    "chg84": null
+   }
+  },
+  {
+   "key": "nebius_spot_h200",
+   "label_he": "מחיר spot של H200 ב-Nebius (ממוצע האזורים, יום UTC)",
+   "unit": "$ לשעת GPU",
+   "tag": "fact",
+   "meaning_he": "קיבולת פנויה שניתנת לקטיעה; יורד אל הרצפה = קיבולת עומדת, עולה = פחות עודף",
+   "trend": {
+    "now": 1.33,
+    "date": "2026-12-01",
+    "d7": 1.75,
+    "chg7_pct": -24.2,
+    "d28": null,
+    "chg28_pct": null,
+    "d84": null,
+    "chg84_pct": null
+   }
+  },
+  {
+   "key": "nebius_spot_floor_pct_h200",
+   "label_he": "אחוז השעות במחיר הרצפה, H200 ב-Nebius (ממוצע 7 ימים)",
+   "unit": "אחוז",
+   "tag": "fact",
+   "meaning_he": "עולה = יותר קיבולת עומדת; עלייה שנמשכת חודשיים בכמה אזורים = אזהרת עודף היצע",
+   "trend": {
+    "now": 19.0,
+    "date": "2026-12-01",
+    "d7": 5.0,
+    "chg7": 14.0,
+    "d28": null,
+    "chg28": null,
+    "d84": null,
+    "chg84": null
+   }
+  },
+  {
+   "key": "nebius_spot_b200",
+   "label_he": "מחיר spot של B200 ב-Nebius (ממוצע האזורים, יום UTC)",
+   "unit": "$ לשעת GPU",
+   "tag": "fact",
+   "meaning_he": "קיבולת פנויה שניתנת לקטיעה; יורד אל הרצפה = קיבולת עומדת, עולה = פחות עודף",
+   "trend": {
+    "now": 3.61,
+    "date": "2026-12-01",
+    "d7": 3.37,
+    "chg7_pct": 7.2,
+    "d28": null,
+    "chg28_pct": null,
+    "d84": null,
+    "chg84_pct": null
+   }
+  },
+  {
+   "key": "nebius_spot_floor_pct_b200",
+   "label_he": "אחוז השעות במחיר הרצפה, B200 ב-Nebius (ממוצע 7 ימים)",
+   "unit": "אחוז",
+   "tag": "fact",
+   "meaning_he": "עולה = יותר קיבולת עומדת; עלייה שנמשכת חודשיים בכמה אזורים = אזהרת עודף היצע",
+   "trend": {
+    "now": 0.0,
+    "date": "2026-12-01",
+    "d7": 0.0,
+    "chg7": 0.0,
+    "d28": null,
+    "chg28": null,
+    "d84": null,
+    "chg84": null
+   }
+  },
+  {
+   "key": "nebius_spot_b300",
+   "label_he": "מחיר spot של B300 ב-Nebius (ממוצע האזורים, יום UTC)",
+   "unit": "$ לשעת GPU",
+   "tag": "fact",
+   "meaning_he": "קיבולת פנויה שניתנת לקטיעה; יורד אל הרצפה = קיבולת עומדת, עולה = פחות עודף",
+   "trend": {
+    "now": 4.01,
+    "date": "2026-12-01",
+    "d7": 3.34,
+    "chg7_pct": 20.2,
+    "d28": null,
+    "chg28_pct": null,
+    "d84": null,
+    "chg84_pct": null
+   }
+  },
+  {
+   "key": "nebius_spot_floor_pct_b300",
+   "label_he": "אחוז השעות במחיר הרצפה, B300 ב-Nebius (ממוצע 7 ימים)",
+   "unit": "אחוז",
+   "tag": "fact",
+   "meaning_he": "עולה = יותר קיבולת עומדת; עלייה שנמשכת חודשיים בכמה אזורים = אזהרת עודף היצע",
+   "trend": {
+    "now": 1.0,
+    "date": "2026-12-01",
+    "d7": 0.0,
+    "chg7": 1.0,
+    "d28": null,
+    "chg28": null,
+    "d84": null,
+    "chg84": null
+   }
+  },
+  {
+   "key": "physical_minus_nvda_20d_pp",
+   "label_he": "סל התשתית הפיזית פחות NVDA, 20 מסחרים",
+   "unit": "נקודות אחוז",
+   "tag": "estimate",
+   "meaning_he": "שלילי = ספקי התשתית מפגרים אחרי נרטיב השבבים",
+   "trend": {
+    "now": 21.7,
+    "date": "2026-12-03",
+    "d7": 11.6,
+    "chg7": 10.2,
+    "d28": -19.0,
+    "chg28": 40.7,
+    "d84": -7.4,
+    "chg84": 29.2
+   }
+  }
+ ],
+ "repricings_last_28d": [
+  {
+   "date": "2026-12-01",
+   "provider": "coreweave",
+   "sku": "B200",
+   "leg": "ondemand",
+   "before": 8.6,
+   "after": 14.38,
+   "pct": 67.2
+  },
+  {
+   "date": "2026-12-01",
+   "provider": "coreweave",
+   "sku": "GB200",
+   "leg": "ondemand",
+   "before": 10.5,
+   "after": 13.77,
+   "pct": 31.1
+  },
+  {
+   "date": "2026-12-01",
+   "provider": "coreweave",
+   "sku": "H100",
+   "leg": "ondemand",
+   "before": 6.16,
+   "after": 8.07,
+   "pct": 31.1
+  },
+  {
+   "date": "2026-12-01",
+   "provider": "coreweave",
+   "sku": "H200",
+   "leg": "ondemand",
+   "before": 6.3,
+   "after": 8.14,
+   "pct": 29.1
+  },
+  {
+   "date": "2026-12-01",
+   "provider": "crusoe",
+   "sku": "H200",
+   "leg": "ondemand",
+   "before": 4.29,
+   "after": 5.4,
+   "pct": 25.9
+  },
+  {
+   "date": "2026-12-01",
+   "provider": "crusoe",
+   "sku": "H100",
+   "leg": "ondemand",
+   "before": 3.9,
+   "after": 4.5,
+   "pct": 15.4
+  },
+  {
+   "date": "2026-12-01",
+   "provider": "crusoe",
+   "sku": "B300",
+   "leg": "ondemand",
+   "before": 8.96,
+   "after": 9.9,
+   "pct": 10.5
+  },
+  {
+   "date": "2026-11-27",
+   "provider": "runpod",
+   "sku": "B300",
+   "leg": "ondemand",
+   "before": 7.96,
+   "after": 8.71,
+   "pct": 9.4
+  },
+  {
+   "date": "2026-11-27",
+   "provider": "runpod",
+   "sku": "B200",
+   "leg": "ondemand",
+   "before": 6.99,
+   "after": 7.49,
+   "pct": 7.2
+  },
+  {
+   "date": "2026-11-14",
+   "provider": "runpod",
+   "sku": "A100",
+   "leg": "ondemand",
+   "before": 1.59,
+   "after": 1.74,
+   "pct": 9.4
+  },
+  {
+   "date": "2026-11-13",
+   "provider": "together",
+   "sku": "B300",
+   "leg": "ondemand",
+   "before": 9.99,
+   "after": 11.49,
+   "pct": 15.0
+  },
+  {
+   "date": "2026-11-13",
+   "provider": "together",
+   "sku": "B200",
+   "leg": "ondemand",
+   "before": 8.19,
+   "after": 9.29,
+   "pct": 13.4
+  },
+  {
+   "date": "2026-11-06",
+   "provider": "lambda",
+   "sku": "H100",
+   "leg": "ondemand",
+   "before": 4.09,
+   "after": 4.69,
+   "pct": 14.7
+  },
+  {
+   "date": "2026-11-06",
+   "provider": "lambda",
+   "sku": "B200",
+   "leg": "ondemand",
+   "before": 6.84,
+   "after": 7.84,
+   "pct": 14.6
+  }
+ ],
+ "price_board": [
+  {
+   "provider": "aws",
+   "tier": "hyperscaler",
+   "sku": "A100",
+   "leg": "ondemand",
+   "now": 3.09,
+   "date": "2026-12-03",
+   "d28": 3.09,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "azure",
+   "tier": "hyperscaler",
+   "sku": "A100",
+   "leg": "ondemand",
+   "now": 4.02,
+   "date": "2026-12-03",
+   "d28": 4.02,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "azure",
+   "tier": "hyperscaler",
+   "sku": "A100",
+   "leg": "spot",
+   "now": 0.96,
+   "date": "2026-12-03",
+   "d28": 0.96,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "crusoe",
+   "tier": "neocloud",
+   "sku": "A100",
+   "leg": "ondemand",
+   "now": 2.3,
+   "date": "2026-12-02",
+   "d28": 2.3,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "lambda",
+   "tier": "neocloud",
+   "sku": "A100",
+   "leg": "ondemand",
+   "now": 1.99,
+   "date": "2026-12-03",
+   "d28": 1.99,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "runpod",
+   "tier": "neocloud",
+   "sku": "A100",
+   "leg": "ondemand",
+   "now": 1.74,
+   "date": "2026-12-03",
+   "d28": 1.59,
+   "chg28_pct": 9.4
+  },
+  {
+   "provider": "vast",
+   "tier": "marketplace",
+   "sku": "A100",
+   "leg": "ondemand",
+   "now": 0.87,
+   "date": "2026-12-03",
+   "d28": 0.84,
+   "chg28_pct": 2.7
+  },
+  {
+   "provider": "aws",
+   "tier": "hyperscaler",
+   "sku": "B200",
+   "leg": "ondemand",
+   "now": 14.24,
+   "date": "2026-12-03",
+   "d28": 14.24,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "coreweave",
+   "tier": "neocloud",
+   "sku": "B200",
+   "leg": "ondemand",
+   "now": 14.38,
+   "date": "2026-12-03",
+   "d28": 8.6,
+   "chg28_pct": 67.2
+  },
+  {
+   "provider": "coreweave",
+   "tier": "neocloud",
+   "sku": "B200",
+   "leg": "spot",
+   "now": 5.01,
+   "date": "2026-12-03",
+   "d28": 4.26,
+   "chg28_pct": 17.5
+  },
+  {
+   "provider": "crusoe",
+   "tier": "neocloud",
+   "sku": "B200",
+   "leg": "ondemand",
+   "now": 8.5,
+   "date": "2026-12-02",
+   "d28": null,
+   "chg28_pct": null
+  },
+  {
+   "provider": "lambda",
+   "tier": "neocloud",
+   "sku": "B200",
+   "leg": "ondemand",
+   "now": 7.84,
+   "date": "2026-12-03",
+   "d28": 6.84,
+   "chg28_pct": 14.6
+  },
+  {
+   "provider": "nebius",
+   "tier": "neocloud",
+   "sku": "B200",
+   "leg": "ondemand",
+   "now": 8.5,
+   "date": "2026-12-03",
+   "d28": 8.5,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "nebius",
+   "tier": "neocloud",
+   "sku": "B200",
+   "leg": "spot_from",
+   "now": 0.99,
+   "date": "2026-12-03",
+   "d28": 0.99,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "runpod",
+   "tier": "neocloud",
+   "sku": "B200",
+   "leg": "ondemand",
+   "now": 7.49,
+   "date": "2026-12-03",
+   "d28": 6.99,
+   "chg28_pct": 7.2
+  },
+  {
+   "provider": "together",
+   "tier": "neocloud",
+   "sku": "B200",
+   "leg": "commit_31_90d",
+   "now": 7.99,
+   "date": "2026-12-03",
+   "d28": 7.79,
+   "chg28_pct": 2.6
+  },
+  {
+   "provider": "together",
+   "tier": "neocloud",
+   "sku": "B200",
+   "leg": "commit_7_30d",
+   "now": 8.69,
+   "date": "2026-12-03",
+   "d28": 7.99,
+   "chg28_pct": 8.8
+  },
+  {
+   "provider": "together",
+   "tier": "neocloud",
+   "sku": "B200",
+   "leg": "ondemand",
+   "now": 9.29,
+   "date": "2026-12-03",
+   "d28": 8.19,
+   "chg28_pct": 13.4
+  },
+  {
+   "provider": "together",
+   "tier": "neocloud",
+   "sku": "B200",
+   "leg": "preemptible",
+   "now": 4.65,
+   "date": "2026-12-03",
+   "d28": 4.09,
+   "chg28_pct": 13.7
+  },
+  {
+   "provider": "vast",
+   "tier": "marketplace",
+   "sku": "B200",
+   "leg": "ondemand",
+   "now": 8.75,
+   "date": "2026-12-03",
+   "d28": 8.75,
+   "chg28_pct": -0.0
+  },
+  {
+   "provider": "aws",
+   "tier": "hyperscaler",
+   "sku": "B300",
+   "leg": "ondemand",
+   "now": 17.8,
+   "date": "2026-12-03",
+   "d28": 17.8,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "coreweave",
+   "tier": "neocloud",
+   "sku": "B300",
+   "leg": "ondemand",
+   "now": 18.8,
+   "date": "2026-12-03",
+   "d28": null,
+   "chg28_pct": null
+  },
+  {
+   "provider": "coreweave",
+   "tier": "neocloud",
+   "sku": "B300",
+   "leg": "spot",
+   "now": 5.4,
+   "date": "2026-12-03",
+   "d28": 4.48,
+   "chg28_pct": 20.5
+  },
+  {
+   "provider": "crusoe",
+   "tier": "neocloud",
+   "sku": "B300",
+   "leg": "ondemand",
+   "now": 9.9,
+   "date": "2026-12-02",
+   "d28": 8.96,
+   "chg28_pct": 10.5
+  },
+  {
+   "provider": "nebius",
+   "tier": "neocloud",
+   "sku": "B300",
+   "leg": "ondemand",
+   "now": 9.5,
+   "date": "2026-12-03",
+   "d28": 9.5,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "nebius",
+   "tier": "neocloud",
+   "sku": "B300",
+   "leg": "spot_from",
+   "now": 0.99,
+   "date": "2026-12-03",
+   "d28": 0.99,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "runpod",
+   "tier": "neocloud",
+   "sku": "B300",
+   "leg": "ondemand",
+   "now": 8.71,
+   "date": "2026-12-03",
+   "d28": 7.96,
+   "chg28_pct": 9.4
+  },
+  {
+   "provider": "together",
+   "tier": "neocloud",
+   "sku": "B300",
+   "leg": "commit_31_90d",
+   "now": 9.89,
+   "date": "2026-12-03",
+   "d28": null,
+   "chg28_pct": null
+  },
+  {
+   "provider": "together",
+   "tier": "neocloud",
+   "sku": "B300",
+   "leg": "commit_7_30d",
+   "now": 10.59,
+   "date": "2026-12-03",
+   "d28": null,
+   "chg28_pct": null
+  },
+  {
+   "provider": "together",
+   "tier": "neocloud",
+   "sku": "B300",
+   "leg": "ondemand",
+   "now": 11.49,
+   "date": "2026-12-03",
+   "d28": 9.99,
+   "chg28_pct": 15.0
+  },
+  {
+   "provider": "together",
+   "tier": "neocloud",
+   "sku": "B300",
+   "leg": "preemptible",
+   "now": 5.75,
+   "date": "2026-12-03",
+   "d28": 4.99,
+   "chg28_pct": 15.2
+  },
+  {
+   "provider": "coreweave",
+   "tier": "neocloud",
+   "sku": "GB200",
+   "leg": "ondemand",
+   "now": 13.77,
+   "date": "2026-12-03",
+   "d28": 10.5,
+   "chg28_pct": 31.1
+  },
+  {
+   "provider": "aws",
+   "tier": "hyperscaler",
+   "sku": "H100",
+   "leg": "ondemand",
+   "now": 6.88,
+   "date": "2026-12-03",
+   "d28": 6.88,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "azure",
+   "tier": "hyperscaler",
+   "sku": "H100",
+   "leg": "ondemand",
+   "now": 11.61,
+   "date": "2026-12-03",
+   "d28": 11.61,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "azure",
+   "tier": "hyperscaler",
+   "sku": "H100",
+   "leg": "spot",
+   "now": 2.15,
+   "date": "2026-12-03",
+   "d28": 2.15,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "coreweave",
+   "tier": "neocloud",
+   "sku": "H100",
+   "leg": "ondemand",
+   "now": 8.07,
+   "date": "2026-12-03",
+   "d28": 6.16,
+   "chg28_pct": 31.1
+  },
+  {
+   "provider": "coreweave",
+   "tier": "neocloud",
+   "sku": "H100",
+   "leg": "spot",
+   "now": 2.78,
+   "date": "2026-12-03",
+   "d28": 2.46,
+   "chg28_pct": 12.8
+  },
+  {
+   "provider": "crusoe",
+   "tier": "neocloud",
+   "sku": "H100",
+   "leg": "ondemand",
+   "now": 4.5,
+   "date": "2026-12-02",
+   "d28": 3.9,
+   "chg28_pct": 15.4
+  },
+  {
+   "provider": "lambda",
+   "tier": "neocloud",
+   "sku": "H100",
+   "leg": "ondemand",
+   "now": 4.69,
+   "date": "2026-12-03",
+   "d28": 4.09,
+   "chg28_pct": 14.7
+  },
+  {
+   "provider": "nebius",
+   "tier": "neocloud",
+   "sku": "H100",
+   "leg": "ondemand",
+   "now": 4.5,
+   "date": "2026-12-03",
+   "d28": 4.5,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "nebius",
+   "tier": "neocloud",
+   "sku": "H100",
+   "leg": "spot_from",
+   "now": 0.79,
+   "date": "2026-12-03",
+   "d28": 0.79,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "runpod",
+   "tier": "neocloud",
+   "sku": "H100",
+   "leg": "ondemand",
+   "now": 2.79,
+   "date": "2026-12-03",
+   "d28": 2.79,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "together",
+   "tier": "neocloud",
+   "sku": "H100",
+   "leg": "commit_31_90d",
+   "now": 3.45,
+   "date": "2026-12-03",
+   "d28": 3.45,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "together",
+   "tier": "neocloud",
+   "sku": "H100",
+   "leg": "commit_7_30d",
+   "now": 3.69,
+   "date": "2026-12-03",
+   "d28": 3.69,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "together",
+   "tier": "neocloud",
+   "sku": "H100",
+   "leg": "ondemand",
+   "now": 3.99,
+   "date": "2026-12-03",
+   "d28": 3.99,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "together",
+   "tier": "neocloud",
+   "sku": "H100",
+   "leg": "preemptible",
+   "now": 2.0,
+   "date": "2026-12-03",
+   "d28": 1.99,
+   "chg28_pct": 0.5
+  },
+  {
+   "provider": "vast",
+   "tier": "marketplace",
+   "sku": "H100",
+   "leg": "ondemand",
+   "now": 2.83,
+   "date": "2026-12-03",
+   "d28": 2.77,
+   "chg28_pct": 2.3
+  },
+  {
+   "provider": "aws",
+   "tier": "hyperscaler",
+   "sku": "H200",
+   "leg": "ondemand",
+   "now": 7.91,
+   "date": "2026-12-03",
+   "d28": 7.91,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "coreweave",
+   "tier": "neocloud",
+   "sku": "H200",
+   "leg": "ondemand",
+   "now": 8.14,
+   "date": "2026-12-03",
+   "d28": 6.3,
+   "chg28_pct": 29.1
+  },
+  {
+   "provider": "coreweave",
+   "tier": "neocloud",
+   "sku": "H200",
+   "leg": "spot",
+   "now": 2.96,
+   "date": "2026-12-03",
+   "d28": 2.62,
+   "chg28_pct": 13.1
+  },
+  {
+   "provider": "crusoe",
+   "tier": "neocloud",
+   "sku": "H200",
+   "leg": "ondemand",
+   "now": 5.4,
+   "date": "2026-12-02",
+   "d28": 4.29,
+   "chg28_pct": 25.9
+  },
+  {
+   "provider": "nebius",
+   "tier": "neocloud",
+   "sku": "H200",
+   "leg": "ondemand",
+   "now": 5.4,
+   "date": "2026-12-03",
+   "d28": 5.4,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "nebius",
+   "tier": "neocloud",
+   "sku": "H200",
+   "leg": "spot_from",
+   "now": 0.79,
+   "date": "2026-12-03",
+   "d28": 0.79,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "runpod",
+   "tier": "neocloud",
+   "sku": "H200",
+   "leg": "ondemand",
+   "now": 4.44,
+   "date": "2026-12-03",
+   "d28": 4.44,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "together",
+   "tier": "neocloud",
+   "sku": "H200",
+   "leg": "commit_31_90d",
+   "now": 4.15,
+   "date": "2026-12-03",
+   "d28": 4.15,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "together",
+   "tier": "neocloud",
+   "sku": "H200",
+   "leg": "commit_7_30d",
+   "now": 4.99,
+   "date": "2026-12-03",
+   "d28": 4.99,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "together",
+   "tier": "neocloud",
+   "sku": "H200",
+   "leg": "ondemand",
+   "now": 5.99,
+   "date": "2026-12-03",
+   "d28": 5.99,
+   "chg28_pct": 0.0
+  },
+  {
+   "provider": "together",
+   "tier": "neocloud",
+   "sku": "H200",
+   "leg": "preemptible",
+   "now": 3.0,
+   "date": "2026-12-03",
+   "d28": 2.99,
+   "chg28_pct": 0.3
+  },
+  {
+   "provider": "vast",
+   "tier": "marketplace",
+   "sku": "H200",
+   "leg": "ondemand",
+   "now": 4.2,
+   "date": "2026-12-03",
+   "d28": 4.0,
+   "chg28_pct": 5.0
+  }
+ ],
+ "nebius_spot_regions": [
+  {
+   "gpu": "B200",
+   "region": "me-west1",
+   "date": "2026-12-01",
+   "avg": 4.52,
+   "floor_hours": 0
+  },
+  {
+   "gpu": "B200",
+   "region": "us-central1",
+   "date": "2026-12-01",
+   "avg": 2.7,
+   "floor_hours": 0
+  },
+  {
+   "gpu": "B300",
+   "region": "eu-west2",
+   "date": "2026-12-01",
+   "avg": 5.15,
+   "floor_hours": 0
+  },
+  {
+   "gpu": "B300",
+   "region": "uk-south1",
+   "date": "2026-12-01",
+   "avg": 2.55,
+   "floor_hours": 0
+  },
+  {
+   "gpu": "B300",
+   "region": "us-north1",
+   "date": "2026-12-01",
+   "avg": 4.33,
+   "floor_hours": 0
+  },
+  {
+   "gpu": "H100",
+   "region": "eu-north1",
+   "date": "2026-12-01",
+   "avg": 1.13,
+   "floor_hours": 3
+  },
+  {
+   "gpu": "H200",
+   "region": "eu-north1",
+   "date": "2026-12-01",
+   "avg": 1.42,
+   "floor_hours": 0
+  },
+  {
+   "gpu": "H200",
+   "region": "eu-north2",
+   "date": "2026-12-01",
+   "avg": 0.93,
+   "floor_hours": 7
+  },
+  {
+   "gpu": "H200",
+   "region": "eu-west1",
+   "date": "2026-12-01",
+   "avg": 1.51,
+   "floor_hours": 2
+  },
+  {
+   "gpu": "H200",
+   "region": "us-central1",
+   "date": "2026-12-01",
+   "avg": 1.46,
+   "floor_hours": 0
+  },
+  {
+   "gpu": "RTX6000",
+   "region": "eu-south1",
+   "date": "2026-12-01",
+   "avg": 1.44,
+   "floor_hours": null
+  },
+  {
+   "gpu": "RTX6000",
+   "region": "uk-south2",
+   "date": "2026-12-01",
+   "avg": 1.75,
+   "floor_hours": null
+  },
+  {
+   "gpu": "RTX6000",
+   "region": "us-central1",
+   "date": "2026-12-01",
+   "avg": 1.82,
+   "floor_hours": null
+  }
+ ],
+ "legs_he": {
+  "ondemand": "מיידי",
+  "preemptible": "ניתן לקטיעה",
+  "spot": "spot",
+  "commit_7_30d": "מחויבות עד 30 יום",
+  "commit_31_90d": "מחויבות 31-90 יום",
+  "commit_91_180d": "מחויבות 91-180 יום",
+  "commit_91d_plus": "מחויבות 91+ יום"
+ },
+ "equities": {
+  "sessions": [
+   20,
+   60
+  ],
+  "groups": {
+   "neocloud": {
+    "tickers": {
+     "CRWV": {
+      "ret20_pct": -3.7,
+      "ret60_pct": -49.5
+     },
+     "IREN": {
+      "ret20_pct": -34.1,
+      "ret60_pct": -66.4
+     },
+     "NBIS": {
+      "ret20_pct": -34.1,
+      "ret60_pct": -60.0
+     },
+     "APLD": {
+      "ret20_pct": -13.7,
+      "ret60_pct": -46.8
+     },
+     "WULF": {
+      "ret20_pct": 5.1,
+      "ret60_pct": -24.9
+     },
+     "CLSK": {
+      "ret20_pct": -31.2,
+      "ret60_pct": -58.0
+     },
+     "CIFR": {
+      "ret20_pct": -13.7,
+      "ret60_pct": -63.1
+     },
+     "NUAI": {
+      "ret20_pct": 80.4,
+      "ret60_pct": -22.3
+     },
+     "GRRR": {
+      "ret20_pct": -2.4,
+      "ret60_pct": -46.7
+     },
+     "DGXX": {
+      "ret20_pct": 6.4,
+      "ret60_pct": -39.9
+     },
+     "CORZ": {
+      "ret20_pct": -11.2,
+      "ret60_pct": -33.3
+     }
+    },
+    "median_ret20_pct": -11.2,
+    "median_ret60_pct": -46.8
+   },
+   "physical": {
+    "tickers": {
+     "VRT": {
+      "ret20_pct": -15.9,
+      "ret60_pct": -32.1
+     },
+     "ETN": {
+      "ret20_pct": -10.3,
+      "ret60_pct": -17.7
+     },
+     "GEV": {
+      "ret20_pct": -12.1,
+      "ret60_pct": -16.2
+     },
+     "MOD": {
+      "ret20_pct": 13.4,
+      "ret60_pct": -26.9
+     },
+     "FIX": {
+      "ret20_pct": -3.5,
+      "ret60_pct": -24.5
+     },
+     "IESC": {
+      "ret20_pct": 0.6,
+      "ret60_pct": -39.8
+     },
+     "CLS": {
+      "ret20_pct": -13.3,
+      "ret60_pct": -31.8
+     },
+     "FN": {
+      "ret20_pct": -5.0,
+      "ret60_pct": -18.7
+     },
+     "APH": {
+      "ret20_pct": -1.7,
+      "ret60_pct": -0.5
+     }
+    },
+    "median_ret20_pct": -5.0,
+    "median_ret60_pct": -24.5
+   },
+   "reference": {
+    "tickers": {
+     "NVDA": {
+      "ret20_pct": -26.7,
+      "ret60_pct": -32.9
+     },
+     "SMCI": {
+      "ret20_pct": -19.1,
+      "ret60_pct": -37.6
+     },
+     "TSM": {
+      "ret20_pct": -8.4,
+      "ret60_pct": -15.5
+     },
+     "MU": {
+      "ret20_pct": -14.7,
+      "ret60_pct": -28.5
+     }
+    },
+    "median_ret20_pct": -16.9,
+    "median_ret60_pct": -30.7
+   }
+  },
+  "last_close_date": "2026-12-02"
+ },
+ "quality": {
+  "error": [],
+  "warning": [
+   "crusoe: לא החזיר מחירים 1 ימים (האחרון ב-2026-12-02) — העמוד נקרא אך אף מחיר לא הותאם."
+  ],
+  "info": [
+   "coreweave: מפרסם מחיר חדש ב-2026-12-01: B300 ondemand."
+  ]
+ },
+ "providers": [
+  {
+   "provider": "vast",
+   "days_since_ok": 0,
+   "days_since_price_change": 0
+  },
+  {
+   "provider": "together",
+   "days_since_ok": 0,
+   "days_since_price_change": 7
+  },
+  {
+   "provider": "coreweave",
+   "days_since_ok": 0,
+   "days_since_price_change": 2
+  },
+  {
+   "provider": "nebius",
+   "days_since_ok": 0,
+   "days_since_price_change": 46
+  },
+  {
+   "provider": "crusoe",
+   "days_since_ok": 1,
+   "days_since_price_change": 2
+  },
+  {
+   "provider": "runpod",
+   "days_since_ok": 0,
+   "days_since_price_change": 6
+  },
+  {
+   "provider": "lambda",
+   "days_since_ok": 0,
+   "days_since_price_change": 27
+  },
+  {
+   "provider": "aws",
+   "days_since_ok": 0,
+   "days_since_price_change": 119
+  },
+  {
+   "provider": "azure",
+   "days_since_ok": 0,
+   "days_since_price_change": 92
+  }
+ ],
+ "limitations_he": [
+  "מדגם ולא מפקד: מחירונים ציבוריים ושוק חופשי קטן (Vast). חוזים ארגוניים וקיבולת שמורה אינם נראים.",
+  "נפח הטוקנים הוא של OpenRouter בלבד — נתב שמשרת בעיקר מפתחים, לא את סך השוק.",
+  "ציר המחיר בנוי ממחירונים: הוא זז במדרגות, כשספק מפרסם מחיר חדש, ולא מגיב להידוק יומי.",
+  "ההיסטוריה קצרה (מאוגוסט 2026) ואין השלמה לאחור; עד דצמבר 2026 האיסוף רץ על מחשב ביתי, וימים שבהם היה כבוי חסרים.",
+  "המניות הן הקשר בלבד, לא חלק מהקביעה של המצב."
+ ]
+}

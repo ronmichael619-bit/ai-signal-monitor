@@ -1,19 +1,19 @@
 {
-  "as_of": "2026-12-02",
-  "generated_at": "2026-12-02T18:33:54",
+  "as_of": "2026-12-03",
+  "generated_at": "2026-12-03T00:14:01",
   "state": {
-    "date": "2026-12-02",
+    "date": "2026-12-03",
     "candidate": "NO_PATTERN",
     "confirmed": null,
-    "days_in_state": 36,
+    "days_in_state": 37,
     "confidence": 0.0,
-    "axes": "{\"availability\": {\"date\": \"2026-12-02\", \"direction\": \"down\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 63.19275889967637}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"up\", \"index_date\": \"2026-12-02\", \"latest\": 4.4594817227295716, \"latest_date\": \"2026-12-02\", \"linked\": [\"coreweave\", \"crusoe\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 103, \"pct_change\": 7.143434597349066, \"prior\": 4.162160508936968, \"providers\": [\"coreweave\", \"crusoe\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": 3.846543093445807}, \"tokens\": {\"date\": \"2026-12-02\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"token_volume_normalized\", \"usable\": true, \"value\": 5173517948227.0}}",
-    "computed_at": "2026-12-02T16:33:54+00:00"
+    "axes": "{\"availability\": {\"date\": \"2026-12-03\", \"direction\": \"down\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 46.2266685520362}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"up\", \"index_date\": \"2026-12-03\", \"latest\": 4.4594817227295716, \"latest_date\": \"2026-12-03\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 104, \"pct_change\": 7.143434597349066, \"prior\": 4.162160508936968, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": 3.5359646076226587}, \"tokens\": {\"date\": \"2026-12-03\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"token_volume_normalized\", \"usable\": true, \"value\": 5173517948227.0}}",
+    "computed_at": "2026-12-02T22:14:01+00:00"
   },
   "signals": [
     {
       "signal_key": "availability_index.a100",
-      "value": 47.57281553398058,
+      "value": 45.192307692307686,
       "tag": "fact",
       "history_sufficient": true,
       "direction": "flat",
@@ -21,7 +21,7 @@
     },
     {
       "signal_key": "availability_index.b200",
-      "value": 29.229513407304662,
+      "value": 14.995757918552039,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "down",
@@ -29,7 +29,7 @@
     },
     {
       "signal_key": "availability_index.b300",
-      "value": 84.67741935483872,
+      "value": 84.12698412698413,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -53,7 +53,7 @@
     },
     {
       "signal_key": "availability_index.h100",
-      "value": 63.19275889967637,
+      "value": 46.2266685520362,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "down",
@@ -61,7 +61,7 @@
     },
     {
       "signal_key": "availability_index.h200",
-      "value": 50.75343851132686,
+      "value": 27.296380090497742,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -93,15 +93,15 @@
     },
     {
       "signal_key": "spread_newgen_vs_oldgen.b200_over_h100",
-      "value": 1.9794444444444443,
+      "value": 2.07,
       "tag": "estimate",
       "history_sufficient": true,
-      "direction": "down",
+      "direction": "flat",
       "note": "B200 priced against H100 by providers quoting both; old-generation decay alone is not informative"
     },
     {
       "signal_key": "spread_newgen_vs_oldgen.b300_over_h200",
-      "value": 1.9405174164147452,
+      "value": 1.962837837837838,
       "tag": "estimate",
       "history_sufficient": true,
       "direction": "flat",
@@ -181,7 +181,7 @@
     }
   ],
   "collectors": {
-    "gpu_prices": "ok",
+    "gpu_prices": "partial",
     "market": "ok",
     "nebius_spot": "ok",
     "openrouter": "ok",

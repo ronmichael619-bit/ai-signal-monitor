@@ -1,19 +1,19 @@
 {
-  "as_of": "2026-12-03",
-  "generated_at": "2026-12-03T18:39:58",
+  "as_of": "2026-12-04",
+  "generated_at": "2026-12-04T00:07:44",
   "state": {
-    "date": "2026-12-03",
+    "date": "2026-12-04",
     "candidate": "NO_PATTERN",
     "confirmed": null,
-    "days_in_state": 37,
+    "days_in_state": 38,
     "confidence": 0.0,
-    "axes": "{\"availability\": {\"date\": \"2026-12-03\", \"direction\": \"down\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 59.44782239819004}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"up\", \"index_date\": \"2026-12-03\", \"latest\": 4.4594817227295716, \"latest_date\": \"2026-12-03\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 104, \"pct_change\": 7.143434597349066, \"prior\": 4.162160508936968, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": 3.5359646076226587}, \"tokens\": {\"date\": \"2026-12-03\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"token_volume_normalized\", \"usable\": true, \"value\": 5103953807502.0}}",
-    "computed_at": "2026-12-03T16:39:58+00:00"
+    "axes": "{\"availability\": {\"date\": \"2026-12-04\", \"direction\": \"down\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 54.28640642303432}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"up\", \"index_date\": \"2026-12-04\", \"latest\": 4.4594817227295716, \"latest_date\": \"2026-12-04\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 105, \"pct_change\": 7.143434597349066, \"prior\": 4.162160508936968, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": 3.2902622928840985}, \"tokens\": {\"date\": \"2026-12-04\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"token_volume_normalized\", \"usable\": true, \"value\": 5103953807502.0}}",
+    "computed_at": "2026-12-03T22:07:44+00:00"
   },
   "signals": [
     {
       "signal_key": "availability_index.a100",
-      "value": 43.269230769230774,
+      "value": 17.61904761904762,
       "tag": "fact",
       "history_sufficient": true,
       "direction": "flat",
@@ -21,15 +21,15 @@
     },
     {
       "signal_key": "availability_index.b200",
-      "value": 23.108738687782807,
+      "value": 46.56907530454042,
       "tag": "proxy",
       "history_sufficient": true,
-      "direction": "down",
+      "direction": "flat",
       "note": "composite: one true count plus spot-revealed scarcity; not fully independent of the price axis"
     },
     {
       "signal_key": "availability_index.b300",
-      "value": 84.12698412698413,
+      "value": 83.59375,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -53,7 +53,7 @@
     },
     {
       "signal_key": "availability_index.h100",
-      "value": 59.44782239819004,
+      "value": 54.28640642303432,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "down",
@@ -61,7 +61,7 @@
     },
     {
       "signal_key": "availability_index.h200",
-      "value": 26.995899321266965,
+      "value": 21.548311184939088,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -101,7 +101,7 @@
     },
     {
       "signal_key": "spread_newgen_vs_oldgen.b300_over_h200",
-      "value": 1.962837837837838,
+      "value": 1.9181969949916526,
       "tag": "estimate",
       "history_sufficient": true,
       "direction": "flat",

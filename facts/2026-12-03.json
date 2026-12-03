@@ -1,6 +1,6 @@
 {
  "as_of": "2026-12-03",
- "generated_at": "2026-12-03T12:58:11",
+ "generated_at": "2026-12-03T18:40:00",
  "windows_days": [
   7,
   28,
@@ -132,14 +132,14 @@
    "tag": "proxy",
    "meaning_he": "עולה = קיבולת נדירה יותר",
    "trend": {
-    "now": 58.8,
+    "now": 59.4,
     "date": "2026-12-03",
     "d7": 98.6,
-    "chg7_pct": -40.3,
+    "chg7_pct": -39.7,
     "d28": 78.6,
-    "chg28_pct": -25.1,
+    "chg28_pct": -24.3,
     "d84": 61.1,
-    "chg84_pct": -3.7
+    "chg84_pct": -2.7
    }
   },
   {
@@ -438,14 +438,14 @@
    "tag": "estimate",
    "meaning_he": "שלילי = ספקי התשתית מפגרים אחרי נרטיב השבבים",
    "trend": {
-    "now": 21.7,
+    "now": 31.6,
     "date": "2026-12-03",
     "d7": 11.6,
-    "chg7": 10.2,
+    "chg7": 20.0,
     "d28": -19.0,
-    "chg28": 40.7,
+    "chg28": 50.6,
     "d84": -7.4,
-    "chg84": 29.2
+    "chg84": 39.0
    }
   }
  ],
@@ -643,10 +643,10 @@
    "tier": "marketplace",
    "sku": "A100",
    "leg": "ondemand",
-   "now": 0.87,
+   "now": 0.85,
    "date": "2026-12-03",
    "d28": 0.84,
-   "chg28_pct": 2.7
+   "chg28_pct": 0.2
   },
   {
    "provider": "aws",
@@ -776,7 +776,7 @@
    "now": 8.75,
    "date": "2026-12-03",
    "d28": 8.75,
-   "chg28_pct": -0.1
+   "chg28_pct": -0.0
   },
   {
    "provider": "aws",
@@ -1163,10 +1163,10 @@
    "tier": "marketplace",
    "sku": "H200",
    "leg": "ondemand",
-   "now": 4.25,
+   "now": 4.26,
    "date": "2026-12-03",
    "d28": 4.0,
-   "chg28_pct": 6.3
+   "chg28_pct": 6.5
   }
  ],
  "nebius_spot_regions": [
@@ -1280,119 +1280,119 @@
    "neocloud": {
     "tickers": {
      "CRWV": {
-      "ret20_pct": -3.7,
-      "ret60_pct": -49.5
+      "ret20_pct": 13.8,
+      "ret60_pct": -41.2
      },
      "IREN": {
-      "ret20_pct": -34.1,
-      "ret60_pct": -66.4
+      "ret20_pct": -24.0,
+      "ret60_pct": -62.8
      },
      "NBIS": {
-      "ret20_pct": -34.1,
-      "ret60_pct": -60.0
+      "ret20_pct": -20.3,
+      "ret60_pct": -52.3
      },
      "APLD": {
-      "ret20_pct": -13.7,
-      "ret60_pct": -46.8
+      "ret20_pct": -0.6,
+      "ret60_pct": -39.0
      },
      "WULF": {
-      "ret20_pct": 5.1,
-      "ret60_pct": -24.9
+      "ret20_pct": 10.6,
+      "ret60_pct": -22.4
      },
      "CLSK": {
-      "ret20_pct": -31.2,
-      "ret60_pct": -58.0
+      "ret20_pct": -17.7,
+      "ret60_pct": -56.6
      },
      "CIFR": {
-      "ret20_pct": -13.7,
-      "ret60_pct": -63.1
+      "ret20_pct": 11.9,
+      "ret60_pct": -56.4
      },
      "NUAI": {
-      "ret20_pct": 80.4,
-      "ret60_pct": -22.3
+      "ret20_pct": 129.2,
+      "ret60_pct": -16.9
      },
      "GRRR": {
-      "ret20_pct": -2.4,
-      "ret60_pct": -46.7
+      "ret20_pct": -3.8,
+      "ret60_pct": -47.8
      },
      "DGXX": {
-      "ret20_pct": 6.4,
-      "ret60_pct": -39.9
+      "ret20_pct": 17.0,
+      "ret60_pct": -32.9
      },
      "CORZ": {
-      "ret20_pct": -11.2,
-      "ret60_pct": -33.3
+      "ret20_pct": 2.5,
+      "ret60_pct": -27.0
      }
     },
-    "median_ret20_pct": -11.2,
-    "median_ret60_pct": -46.8
+    "median_ret20_pct": 2.5,
+    "median_ret60_pct": -41.2
    },
    "physical": {
     "tickers": {
      "VRT": {
-      "ret20_pct": -15.9,
-      "ret60_pct": -32.1
+      "ret20_pct": 1.3,
+      "ret60_pct": -20.2
      },
      "ETN": {
-      "ret20_pct": -10.3,
-      "ret60_pct": -17.7
+      "ret20_pct": 1.7,
+      "ret60_pct": -13.2
      },
      "GEV": {
-      "ret20_pct": -12.1,
-      "ret60_pct": -16.2
+      "ret20_pct": 4.8,
+      "ret60_pct": -9.3
      },
      "MOD": {
-      "ret20_pct": 13.4,
-      "ret60_pct": -26.9
+      "ret20_pct": 55.1,
+      "ret60_pct": -20.4
      },
      "FIX": {
-      "ret20_pct": -3.5,
-      "ret60_pct": -24.5
+      "ret20_pct": 17.7,
+      "ret60_pct": -21.6
      },
      "IESC": {
-      "ret20_pct": 0.6,
-      "ret60_pct": -39.8
+      "ret20_pct": 22.0,
+      "ret60_pct": -35.5
      },
      "CLS": {
-      "ret20_pct": -13.3,
-      "ret60_pct": -31.8
+      "ret20_pct": -0.2,
+      "ret60_pct": -28.9
      },
      "FN": {
-      "ret20_pct": -5.0,
-      "ret60_pct": -18.7
+      "ret20_pct": 9.5,
+      "ret60_pct": -11.9
      },
      "APH": {
-      "ret20_pct": -1.7,
-      "ret60_pct": -0.5
+      "ret20_pct": 5.4,
+      "ret60_pct": 2.3
      }
     },
-    "median_ret20_pct": -5.0,
-    "median_ret60_pct": -24.5
+    "median_ret20_pct": 5.4,
+    "median_ret60_pct": -20.2
    },
    "reference": {
     "tickers": {
      "NVDA": {
-      "ret20_pct": -26.7,
-      "ret60_pct": -32.9
+      "ret20_pct": -26.1,
+      "ret60_pct": -32.8
      },
      "SMCI": {
-      "ret20_pct": -19.1,
-      "ret60_pct": -37.6
+      "ret20_pct": -13.1,
+      "ret60_pct": -32.5
      },
      "TSM": {
-      "ret20_pct": -8.4,
-      "ret60_pct": -15.5
+      "ret20_pct": -4.6,
+      "ret60_pct": -12.8
      },
      "MU": {
-      "ret20_pct": -14.7,
-      "ret60_pct": -28.5
+      "ret20_pct": -4.8,
+      "ret60_pct": -25.1
      }
     },
-    "median_ret20_pct": -16.9,
-    "median_ret60_pct": -30.7
+    "median_ret20_pct": -8.9,
+    "median_ret60_pct": -28.8
    }
   },
-  "last_close_date": "2026-12-02"
+  "last_close_date": "2026-12-03"
  },
  "quality": {
   "error": [],

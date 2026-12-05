@@ -1,6 +1,6 @@
 {
  "as_of": "2026-12-05",
- "generated_at": "2026-12-05T17:02:24",
+ "generated_at": "2026-12-05T23:07:08",
  "windows_days": [
   7,
   28,
@@ -21,8 +21,8 @@
   "axes": {
    "availability": {
     "label_he": "נדירות קיבולת",
-    "direction": "flat",
-    "direction_he": "שטוח",
+    "direction": "down",
+    "direction_he": "יורד",
     "usable": true
    },
    "price": {
@@ -132,14 +132,14 @@
    "tag": "proxy",
    "meaning_he": "עולה = קיבולת נדירה יותר",
    "trend": {
-    "now": 55.7,
+    "now": 48.9,
     "date": "2026-12-05",
     "d7": 93.0,
-    "chg7_pct": -40.1,
+    "chg7_pct": -47.4,
     "d28": 55.1,
-    "chg28_pct": 1.2,
+    "chg28_pct": -11.1,
     "d84": 98.3,
-    "chg84_pct": -43.3
+    "chg84_pct": -50.2
    }
   },
   {
@@ -764,10 +764,10 @@
    "tier": "marketplace",
    "sku": "B200",
    "leg": "ondemand",
-   "now": 8.75,
+   "now": 9.22,
    "date": "2026-12-05",
    "d28": 9.38,
-   "chg28_pct": -6.7
+   "chg28_pct": -1.7
   },
   {
    "provider": "aws",
@@ -1034,10 +1034,10 @@
    "tier": "marketplace",
    "sku": "H100",
    "leg": "ondemand",
-   "now": 2.8,
+   "now": 2.9,
    "date": "2026-12-05",
    "d28": 2.92,
-   "chg28_pct": -4.0
+   "chg28_pct": -0.6
   },
   {
    "provider": "aws",
@@ -1154,10 +1154,10 @@
    "tier": "marketplace",
    "sku": "H200",
    "leg": "ondemand",
-   "now": 4.01,
+   "now": 4.14,
    "date": "2026-12-05",
    "d28": 4.0,
-   "chg28_pct": 0.1
+   "chg28_pct": 3.4
   }
  ],
  "nebius_spot_regions": [

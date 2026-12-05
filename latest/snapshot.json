@@ -1,19 +1,19 @@
 {
-  "as_of": "2026-12-04",
-  "generated_at": "2026-12-04T23:10:58",
+  "as_of": "2026-12-05",
+  "generated_at": "2026-12-05T05:23:35",
   "state": {
-    "date": "2026-12-04",
+    "date": "2026-12-05",
     "candidate": "NO_PATTERN",
     "confirmed": null,
-    "days_in_state": 38,
+    "days_in_state": 39,
     "confidence": 0.0,
-    "axes": "{\"availability\": {\"date\": \"2026-12-04\", \"direction\": \"down\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 54.28640642303432}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"up\", \"index_date\": \"2026-12-04\", \"latest\": 4.4594817227295716, \"latest_date\": \"2026-12-04\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 105, \"pct_change\": 7.143434597349066, \"prior\": 4.162160508936968, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": 3.2902622928840985}, \"tokens\": {\"date\": \"2026-12-04\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"token_volume_normalized\", \"usable\": true, \"value\": 5113439950934.0}}",
-    "computed_at": "2026-12-04T21:10:58+00:00"
+    "axes": "{\"availability\": {\"date\": \"2026-12-05\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 56.29811862936455}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"up\", \"index_date\": \"2026-12-05\", \"latest\": 4.4594817227295716, \"latest_date\": \"2026-12-05\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 106, \"pct_change\": 7.143434597349066, \"prior\": 4.162160508936968, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": 3.089600016195933}, \"tokens\": {\"date\": \"2026-12-05\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"token_volume_normalized\", \"usable\": true, \"value\": 5118356415343.0}}",
+    "computed_at": "2026-12-05T03:23:34+00:00"
   },
   "signals": [
     {
       "signal_key": "availability_index.a100",
-      "value": 27.61904761904762,
+      "value": 66.0377358490566,
       "tag": "fact",
       "history_sufficient": true,
       "direction": "flat",
@@ -21,7 +21,7 @@
     },
     {
       "signal_key": "availability_index.b200",
-      "value": 55.49764673311185,
+      "value": 29.787464758186943,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -29,7 +29,7 @@
     },
     {
       "signal_key": "availability_index.b300",
-      "value": 83.59375,
+      "value": 83.07692307692308,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -53,15 +53,15 @@
     },
     {
       "signal_key": "availability_index.h100",
-      "value": 54.28640642303432,
+      "value": 56.29811862936455,
       "tag": "proxy",
       "history_sufficient": true,
-      "direction": "down",
+      "direction": "flat",
       "note": "composite: one true count plus spot-revealed scarcity; not fully independent of the price axis"
     },
     {
       "signal_key": "availability_index.h200",
-      "value": 32.857834994462905,
+      "value": 17.677835610496633,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -77,7 +77,7 @@
     },
     {
       "signal_key": "implied_token_revenue",
-      "value": 10052433.984632213,
+      "value": 10105210.821939694,
       "tag": "estimate",
       "history_sufficient": true,
       "direction": "flat",
@@ -165,7 +165,7 @@
     },
     {
       "signal_key": "token_price_weighted",
-      "value": 2.2080153214208584,
+      "value": 2.2279351043260447,
       "tag": "estimate",
       "history_sufficient": true,
       "direction": "up",
@@ -173,7 +173,7 @@
     },
     {
       "signal_key": "token_volume_normalized",
-      "value": 5113439950934.0,
+      "value": 5118356415343.0,
       "tag": "fact",
       "history_sufficient": true,
       "direction": "flat",

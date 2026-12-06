@@ -1,6 +1,6 @@
 {
   "as_of": "2026-12-06",
-  "generated_at": "2026-12-06T05:12:52",
+  "generated_at": "2026-12-06T11:12:30",
   "state": {
     "date": "2026-12-06",
     "candidate": "NO_PATTERN",
@@ -8,12 +8,12 @@
     "days_in_state": 40,
     "confidence": 0.0,
     "axes": "{\"availability\": {\"date\": \"2026-12-06\", \"direction\": \"down\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 47.174357476635514}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"up\", \"index_date\": \"2026-12-06\", \"latest\": 4.4594817227295716, \"latest_date\": \"2026-12-06\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 107, \"pct_change\": 7.143434597349066, \"prior\": 4.162160508936968, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": 2.921710726573012}, \"tokens\": {\"date\": \"2026-12-06\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"token_volume_normalized\", \"usable\": true, \"value\": 5031862821375.0}}",
-    "computed_at": "2026-12-06T03:12:52+00:00"
+    "computed_at": "2026-12-06T09:12:30+00:00"
   },
   "signals": [
     {
       "signal_key": "availability_index.a100",
-      "value": 35.51401869158879,
+      "value": 28.971962616822438,
       "tag": "fact",
       "history_sufficient": true,
       "direction": "flat",
@@ -21,7 +21,7 @@
     },
     {
       "signal_key": "availability_index.b200",
-      "value": 37.852458581138485,
+      "value": 41.06507540356839,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -61,7 +61,7 @@
     },
     {
       "signal_key": "availability_index.h200",
-      "value": 23.517815420560755,
+      "value": 17.676693925233643,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",

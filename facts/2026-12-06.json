@@ -1,6 +1,6 @@
 {
  "as_of": "2026-12-06",
- "generated_at": "2026-12-06T17:06:18",
+ "generated_at": "2026-12-06T23:08:29",
  "windows_days": [
   7,
   28,
@@ -634,10 +634,10 @@
    "tier": "marketplace",
    "sku": "A100",
    "leg": "ondemand",
-   "now": 0.84,
+   "now": 0.82,
    "date": "2026-12-06",
    "d28": 0.82,
-   "chg28_pct": 2.4
+   "chg28_pct": 0.6
   },
   {
    "provider": "aws",
@@ -1034,10 +1034,10 @@
    "tier": "marketplace",
    "sku": "H100",
    "leg": "ondemand",
-   "now": 3.19,
+   "now": 3.22,
    "date": "2026-12-06",
    "d28": 2.67,
-   "chg28_pct": 19.6
+   "chg28_pct": 20.8
   },
   {
    "provider": "aws",
@@ -1154,10 +1154,10 @@
    "tier": "marketplace",
    "sku": "H200",
    "leg": "ondemand",
-   "now": 4.15,
+   "now": 4.13,
    "date": "2026-12-06",
    "d28": 4.0,
-   "chg28_pct": 3.8
+   "chg28_pct": 3.2
   }
  ],
  "nebius_spot_regions": [

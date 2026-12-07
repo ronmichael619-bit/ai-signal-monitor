@@ -1,6 +1,6 @@
 {
  "as_of": "2026-12-07",
- "generated_at": "2026-12-07T17:29:29",
+ "generated_at": "2026-12-07T23:19:49",
  "windows_days": [
   7,
   28,
@@ -624,10 +624,10 @@
    "tier": "marketplace",
    "sku": "A100",
    "leg": "ondemand",
-   "now": 0.74,
+   "now": 0.78,
    "date": "2026-12-07",
    "d28": 0.86,
-   "chg28_pct": -13.1
+   "chg28_pct": -9.4
   },
   {
    "provider": "aws",

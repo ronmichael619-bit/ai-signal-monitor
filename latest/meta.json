@@ -1,42 +1,42 @@
 {
  "as_of": "2026-12-08",
- "generated_at_utc": "2026-12-08T15:25:51+00:00",
- "run_url": "https://github.com/ronmichael619-bit/ai-signal-monitor/actions/runs/48093233916",
+ "generated_at_utc": "2026-12-08T21:12:26+00:00",
+ "run_url": "https://github.com/ronmichael619-bit/ai-signal-monitor/actions/runs/48162346482",
  "facts_url": "https://raw.githubusercontent.com/ronmichael619-bit/ai-signal-monitor/reports/latest/facts.json",
  "collectors": [
   {
    "collector": "gpu_prices",
    "status": "partial",
    "rows": 71,
-   "started_at": "2026-12-08T15:25:15+00:00",
+   "started_at": "2026-12-08T21:12:02+00:00",
    "message": "1 of 71 readings failed"
   },
   {
    "collector": "market",
    "status": "ok",
-   "rows": 6048,
-   "started_at": "2026-12-08T15:25:27+00:00",
+   "rows": 6024,
+   "started_at": "2026-12-08T21:12:05+00:00",
    "message": ""
   },
   {
    "collector": "nebius_spot",
    "status": "ok",
    "rows": 256,
-   "started_at": "2026-12-08T15:25:33+00:00",
+   "started_at": "2026-12-08T21:12:09+00:00",
    "message": ""
   },
   {
    "collector": "openrouter",
    "status": "ok",
-   "rows": 2725,
-   "started_at": "2026-12-08T15:25:26+00:00",
+   "rows": 2735,
+   "started_at": "2026-12-08T21:12:05+00:00",
    "message": ""
   },
   {
    "collector": "silicondata",
    "status": "skipped",
    "rows": 0,
-   "started_at": "2026-12-08T15:25:33+00:00",
+   "started_at": "2026-12-08T21:12:09+00:00",
    "message": "SILICONDATA_API_KEY not set; free GPU price series stand in, and rolling signals wait for their own history"
   }
  ]

@@ -1,19 +1,19 @@
 {
-  "as_of": "2026-12-10",
-  "generated_at": "2026-12-10T23:39:49",
+  "as_of": "2026-12-11",
+  "generated_at": "2026-12-11T05:57:56",
   "state": {
-    "date": "2026-12-10",
+    "date": "2026-12-11",
     "candidate": "NO_PATTERN",
     "confirmed": null,
-    "days_in_state": 44,
+    "days_in_state": 45,
     "confidence": 0.0,
-    "axes": "{\"availability\": {\"date\": \"2026-12-10\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 42.730978260869556}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"flat\", \"index_date\": \"2026-12-10\", \"latest\": 4.4594817227295716, \"latest_date\": \"2026-12-10\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 111, \"pct_change\": 0.0, \"prior\": 4.4594817227295716, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": -0.4303769935458461}, \"tokens\": {\"date\": \"2026-12-10\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"token_volume_normalized\", \"usable\": true, \"value\": 4882388058446.0}}",
-    "computed_at": "2026-12-10T21:39:49+00:00"
+    "axes": "{\"availability\": {\"date\": \"2026-12-11\", \"direction\": \"down\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 26.603302611367123}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"flat\", \"index_date\": \"2026-12-11\", \"latest\": 4.4594817227295716, \"latest_date\": \"2026-12-11\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 112, \"pct_change\": 0.0, \"prior\": 4.4594817227295716, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": -0.42773647136296855}, \"tokens\": {\"date\": \"2026-12-11\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"token_volume_normalized\", \"usable\": true, \"value\": 4992236778121.0}}",
+    "computed_at": "2026-12-11T03:57:55+00:00"
   },
   "signals": [
     {
       "signal_key": "availability_index.a100",
-      "value": 50.0,
+      "value": 46.42857142857143,
       "tag": "fact",
       "history_sufficient": true,
       "direction": "flat",
@@ -21,7 +21,7 @@
     },
     {
       "signal_key": "availability_index.b200",
-      "value": 22.208553662358003,
+      "value": 26.075868855606757,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -29,7 +29,7 @@
     },
     {
       "signal_key": "availability_index.b300",
-      "value": 80.71428571428572,
+      "value": 80.28169014084507,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -41,7 +41,7 @@
       "tag": "proxy",
       "history_sufficient": false,
       "direction": "unknown",
-      "note": "no availability input reported for this SKU"
+      "note": "inputs present but none has moved recently"
     },
     {
       "signal_key": "availability_index.gb300",
@@ -53,15 +53,15 @@
     },
     {
       "signal_key": "availability_index.h100",
-      "value": 42.730978260869556,
+      "value": 26.603302611367123,
       "tag": "proxy",
       "history_sufficient": true,
-      "direction": "flat",
+      "direction": "down",
       "note": "composite: one true count plus spot-revealed scarcity; not fully independent of the price axis"
     },
     {
       "signal_key": "availability_index.h200",
-      "value": 34.84809537798668,
+      "value": 17.6747311827957,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -77,7 +77,7 @@
     },
     {
       "signal_key": "implied_token_revenue",
-      "value": 9736900.272639792,
+      "value": 10103828.13262998,
       "tag": "estimate",
       "history_sufficient": true,
       "direction": "flat",
@@ -96,7 +96,7 @@
       "value": 2.07,
       "tag": "estimate",
       "history_sufficient": true,
-      "direction": "up",
+      "direction": "flat",
       "note": "B200 priced against H100 by providers quoting both; old-generation decay alone is not informative"
     },
     {
@@ -165,7 +165,7 @@
     },
     {
       "signal_key": "token_price_weighted",
-      "value": 2.299685928145763,
+      "value": 2.3700921649753184,
       "tag": "estimate",
       "history_sufficient": true,
       "direction": "flat",
@@ -173,7 +173,7 @@
     },
     {
       "signal_key": "token_volume_normalized",
-      "value": 4882388058446.0,
+      "value": 4992236778121.0,
       "tag": "fact",
       "history_sufficient": true,
       "direction": "flat",

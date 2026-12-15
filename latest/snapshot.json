@@ -1,14 +1,14 @@
 {
   "as_of": "2026-12-15",
-  "generated_at": "2026-12-15T17:56:02",
+  "generated_at": "2026-12-15T23:31:49",
   "state": {
     "date": "2026-12-15",
     "candidate": "UNDETERMINED",
     "confirmed": null,
     "days_in_state": 1,
     "confidence": 0.0,
-    "axes": "{\"availability\": {\"date\": \"2026-12-15\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 35.72642641308212}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"flat\", \"index_date\": \"2026-12-15\", \"latest\": 4.580592780493027, \"latest_date\": \"2026-12-15\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 116, \"pct_change\": 2.7158101612158942, \"prior\": 4.4594817227295716, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": 0.8334001354740915}, \"tokens\": {\"date\": \"2026-12-15\", \"direction\": \"up\", \"leader\": \"meta/muse-ember-1.1-20261208:free\", \"reason\": \"volume change is driven by one model — a mix shift, not a demand change\", \"share_of_change\": 0.46764353306004525, \"signal\": \"token_volume_normalized\", \"usable\": false, \"value\": 5719836395905.0}}",
-    "computed_at": "2026-12-15T15:56:02+00:00"
+    "axes": "{\"availability\": {\"date\": \"2026-12-15\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 36.265219516530394}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"flat\", \"index_date\": \"2026-12-15\", \"latest\": 4.580592780493027, \"latest_date\": \"2026-12-15\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 116, \"pct_change\": 2.7158101612158942, \"prior\": 4.4594817227295716, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": 0.8334001354740915}, \"tokens\": {\"date\": \"2026-12-15\", \"direction\": \"up\", \"leader\": \"meta/muse-ember-1.1-20261208:free\", \"reason\": \"volume change is driven by one model — a mix shift, not a demand change\", \"share_of_change\": 0.46764353306004525, \"signal\": \"token_volume_normalized\", \"usable\": false, \"value\": 5719836395905.0}}",
+    "computed_at": "2026-12-15T21:31:49+00:00"
   },
   "signals": [
     {
@@ -21,7 +21,7 @@
     },
     {
       "signal_key": "availability_index.b200",
-      "value": 20.01231527093596,
+      "value": 14.778325123152706,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -53,7 +53,7 @@
     },
     {
       "signal_key": "availability_index.h100",
-      "value": 35.72642641308212,
+      "value": 36.265219516530394,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -61,7 +61,7 @@
     },
     {
       "signal_key": "availability_index.h200",
-      "value": 14.174702275151091,
+      "value": 15.521685033771776,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",

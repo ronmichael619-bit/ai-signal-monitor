@@ -1,19 +1,19 @@
 {
-  "as_of": "2026-12-16",
-  "generated_at": "2026-12-16T22:57:55",
+  "as_of": "2026-12-17",
+  "generated_at": "2026-12-17T05:00:08",
   "state": {
-    "date": "2026-12-16",
+    "date": "2026-12-17",
     "candidate": "UNDETERMINED",
     "confirmed": null,
-    "days_in_state": 2,
+    "days_in_state": 3,
     "confidence": 0.0,
-    "axes": "{\"availability\": {\"date\": \"2026-12-16\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 31.299603174603174}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"flat\", \"index_date\": \"2026-12-16\", \"latest\": 4.580592780493027, \"latest_date\": \"2026-12-16\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 117, \"pct_change\": 2.7158101612158942, \"prior\": 4.4594817227295716, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": 0.8264402314585324}, \"tokens\": {\"date\": \"2026-12-16\", \"direction\": \"up\", \"leader\": \"meta/muse-ember-1.1-20261208:free\", \"reason\": \"volume change is driven by one model — a mix shift, not a demand change\", \"share_of_change\": 0.5186367216340909, \"signal\": \"token_volume_normalized\", \"usable\": false, \"value\": 6064524083442.0}}",
-    "computed_at": "2026-12-16T20:57:55+00:00"
+    "axes": "{\"availability\": {\"date\": \"2026-12-17\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 33.3039077212806}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"flat\", \"index_date\": \"2026-12-17\", \"latest\": 4.580592780493027, \"latest_date\": \"2026-12-17\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 118, \"pct_change\": 2.7158101612158942, \"prior\": 4.4594817227295716, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": 0.8196523731342819}, \"tokens\": {\"date\": \"2026-12-17\", \"direction\": \"up\", \"leader\": \"meta/muse-ember-1.1-20261208:free\", \"reason\": \"volume change is driven by one model — a mix shift, not a demand change\", \"share_of_change\": 0.4572307447790625, \"signal\": \"token_volume_normalized\", \"usable\": false, \"value\": 6227174305097.0}}",
+    "computed_at": "2026-12-17T03:00:08+00:00"
   },
   "signals": [
     {
       "signal_key": "availability_index.a100",
-      "value": 38.888888888888886,
+      "value": 16.525423728813564,
       "tag": "fact",
       "history_sufficient": true,
       "direction": "flat",
@@ -21,7 +21,7 @@
     },
     {
       "signal_key": "availability_index.b200",
-      "value": 10.195360195360204,
+      "value": 5.69007263922518,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "down",
@@ -53,7 +53,7 @@
     },
     {
       "signal_key": "availability_index.h100",
-      "value": 31.299603174603174,
+      "value": 33.3039077212806,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -61,7 +61,7 @@
     },
     {
       "signal_key": "availability_index.h200",
-      "value": 16.87652625152625,
+      "value": 14.23611111111111,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -77,7 +77,7 @@
     },
     {
       "signal_key": "implied_token_revenue",
-      "value": 10501770.949847039,
+      "value": 10314898.45283141,
       "tag": "estimate",
       "history_sufficient": true,
       "direction": "flat",
@@ -165,7 +165,7 @@
     },
     {
       "signal_key": "token_price_weighted",
-      "value": 1.9245895266208057,
+      "value": 1.8494538573245067,
       "tag": "estimate",
       "history_sufficient": true,
       "direction": "down",
@@ -173,7 +173,7 @@
     },
     {
       "signal_key": "token_volume_normalized",
-      "value": 6064524083442.0,
+      "value": 6227174305097.0,
       "tag": "fact",
       "history_sufficient": true,
       "direction": "up",

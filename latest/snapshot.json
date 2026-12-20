@@ -1,19 +1,19 @@
 {
   "as_of": "2026-12-20",
-  "generated_at": "2026-12-20T10:57:46",
+  "generated_at": "2026-12-20T17:01:29",
   "state": {
     "date": "2026-12-20",
     "candidate": "UNDETERMINED",
     "confirmed": null,
     "days_in_state": 6,
     "confidence": 0.0,
-    "axes": "{\"availability\": {\"date\": \"2026-12-20\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 31.88755874250527}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"flat\", \"index_date\": \"2026-12-20\", \"latest\": 4.580592780493027, \"latest_date\": \"2026-12-20\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 121, \"pct_change\": 2.7158101612158942, \"prior\": 4.4594817227295716, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": 0.8002531555772977}, \"tokens\": {\"date\": \"2026-12-20\", \"direction\": \"flat\", \"leader\": \"deepseek/deepseek-v4.1-flash-20261214:standard\", \"reason\": \"volume change is driven by one model — a mix shift, not a demand change\", \"share_of_change\": 0.42101367958970726, \"signal\": \"token_volume_normalized\", \"usable\": false, \"value\": 5708593054595.0}}",
-    "computed_at": "2026-12-20T08:57:45+00:00"
+    "axes": "{\"availability\": {\"date\": \"2026-12-20\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 32.920616593744946}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"flat\", \"index_date\": \"2026-12-20\", \"latest\": 4.580592780493027, \"latest_date\": \"2026-12-20\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 121, \"pct_change\": 2.7158101612158942, \"prior\": 4.4594817227295716, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": 0.8002531555772977}, \"tokens\": {\"date\": \"2026-12-20\", \"direction\": \"flat\", \"leader\": \"deepseek/deepseek-v4.1-flash-20261214:standard\", \"reason\": \"volume change is driven by one model — a mix shift, not a demand change\", \"share_of_change\": 0.42101367958970726, \"signal\": \"token_volume_normalized\", \"usable\": false, \"value\": 5708593054595.0}}",
+    "computed_at": "2026-12-20T15:01:29+00:00"
   },
   "signals": [
     {
       "signal_key": "availability_index.a100",
-      "value": 18.59504132231406,
+      "value": 15.702479338842977,
       "tag": "fact",
       "history_sufficient": true,
       "direction": "flat",
@@ -21,7 +21,7 @@
     },
     {
       "signal_key": "availability_index.b200",
-      "value": 7.96930342384888,
+      "value": 7.083825265643447,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -53,7 +53,7 @@
     },
     {
       "signal_key": "availability_index.h100",
-      "value": 31.88755874250527,
+      "value": 32.920616593744946,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",

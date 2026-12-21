@@ -1,19 +1,19 @@
 {
-  "as_of": "2026-12-20",
-  "generated_at": "2026-12-20T23:11:19",
+  "as_of": "2026-12-21",
+  "generated_at": "2026-12-21T05:09:25",
   "state": {
-    "date": "2026-12-20",
-    "candidate": "UNDETERMINED",
+    "date": "2026-12-21",
+    "candidate": "NO_PATTERN",
     "confirmed": null,
-    "days_in_state": 6,
+    "days_in_state": 1,
     "confidence": 0.0,
-    "axes": "{\"availability\": {\"date\": \"2026-12-20\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 36.79458353589369}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"flat\", \"index_date\": \"2026-12-20\", \"latest\": 4.580592780493027, \"latest_date\": \"2026-12-20\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 121, \"pct_change\": 2.7158101612158942, \"prior\": 4.4594817227295716, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": 0.8002531555772977}, \"tokens\": {\"date\": \"2026-12-20\", \"direction\": \"flat\", \"leader\": \"deepseek/deepseek-v4.1-flash-20261214:standard\", \"reason\": \"volume change is driven by one model — a mix shift, not a demand change\", \"share_of_change\": 0.42101367958970726, \"signal\": \"token_volume_normalized\", \"usable\": false, \"value\": 5708593054595.0}}",
-    "computed_at": "2026-12-20T21:11:19+00:00"
+    "axes": "{\"availability\": {\"date\": \"2026-12-21\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 29.740636108016343}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"flat\", \"index_date\": \"2026-12-21\", \"latest\": 4.580592780493027, \"latest_date\": \"2026-12-21\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 122, \"pct_change\": 2.7158101612158942, \"prior\": 4.4594817227295716, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": 0.7940874094286322}, \"tokens\": {\"date\": \"2026-12-21\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"token_volume_normalized\", \"usable\": true, \"value\": 5763318000424.0}}",
+    "computed_at": "2026-12-21T03:09:25+00:00"
   },
   "signals": [
     {
       "signal_key": "availability_index.a100",
-      "value": 15.702479338842977,
+      "value": 0.8333333333333286,
       "tag": "fact",
       "history_sufficient": true,
       "direction": "flat",
@@ -21,7 +21,7 @@
     },
     {
       "signal_key": "availability_index.b200",
-      "value": 6.788665879574976,
+      "value": 4.244730679156909,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -53,7 +53,7 @@
     },
     {
       "signal_key": "availability_index.h100",
-      "value": 36.79458353589369,
+      "value": 29.740636108016343,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -61,7 +61,7 @@
     },
     {
       "signal_key": "availability_index.h200",
-      "value": 14.583839734240806,
+      "value": 20.365636108016343,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -77,7 +77,7 @@
     },
     {
       "signal_key": "implied_token_revenue",
-      "value": 9434331.477267222,
+      "value": 9421941.326593991,
       "tag": "estimate",
       "history_sufficient": true,
       "direction": "down",
@@ -165,7 +165,7 @@
     },
     {
       "signal_key": "token_price_weighted",
-      "value": 1.8779876845387808,
+      "value": 1.8606535071557337,
       "tag": "estimate",
       "history_sufficient": true,
       "direction": "down",
@@ -173,11 +173,11 @@
     },
     {
       "signal_key": "token_volume_normalized",
-      "value": 5708593054595.0,
+      "value": 5763318000424.0,
       "tag": "fact",
       "history_sufficient": true,
       "direction": "flat",
-      "note": "a single model drives most of this change -- read as a mix shift, not demand"
+      "note": "platform-wide served completion tokens"
     }
   ],
   "collectors": {

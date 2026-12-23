@@ -1,6 +1,6 @@
 {
  "as_of": "2026-12-23",
- "generated_at": "2026-12-23T17:09:02",
+ "generated_at": "2026-12-23T22:58:43",
  "windows_days": [
   7,
   28,
@@ -132,14 +132,14 @@
    "tag": "proxy",
    "meaning_he": "עולה = קיבולת נדירה יותר",
    "trend": {
-    "now": 21.7,
+    "now": 22.7,
     "date": "2026-12-23",
     "d7": 31.3,
-    "chg7_pct": -30.6,
+    "chg7_pct": -27.4,
     "d28": 97.4,
-    "chg28_pct": -77.7,
+    "chg28_pct": -76.7,
     "d84": 71.3,
-    "chg84_pct": -69.5
+    "chg84_pct": -68.1
    }
   },
   {
@@ -1132,10 +1132,10 @@
    "tier": "marketplace",
    "sku": "H200",
    "leg": "ondemand",
-   "now": 4.0,
+   "now": 3.99,
    "date": "2026-12-23",
    "d28": 4.65,
-   "chg28_pct": -14.0
+   "chg28_pct": -14.3
   }
  ],
  "nebius_spot_regions": [

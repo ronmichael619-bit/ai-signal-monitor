@@ -1,19 +1,19 @@
 {
   "as_of": "2026-12-25",
-  "generated_at": "2026-12-25T05:07:18",
+  "generated_at": "2026-12-25T11:04:41",
   "state": {
     "date": "2026-12-25",
     "candidate": "NO_PATTERN",
     "confirmed": null,
     "days_in_state": 5,
     "confidence": 0.0,
-    "axes": "{\"availability\": {\"date\": \"2026-12-25\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 27.8762597815606}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"flat\", \"index_date\": \"2026-12-25\", \"latest\": 4.580592780493027, \"latest_date\": \"2026-12-25\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 126, \"pct_change\": 0.0, \"prior\": 4.580592780493027, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": -0.4703508580763824}, \"tokens\": {\"date\": \"2026-12-25\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"token_volume_normalized\", \"usable\": true, \"value\": 5540500618544.0}}",
-    "computed_at": "2026-12-25T03:07:18+00:00"
+    "axes": "{\"availability\": {\"date\": \"2026-12-25\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 25.9231347815606}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"flat\", \"index_date\": \"2026-12-25\", \"latest\": 4.580592780493027, \"latest_date\": \"2026-12-25\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 126, \"pct_change\": 0.0, \"prior\": 4.580592780493027, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": -0.4703508580763824}, \"tokens\": {\"date\": \"2026-12-25\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"token_volume_normalized\", \"usable\": true, \"value\": 5540500618544.0}}",
+    "computed_at": "2026-12-25T09:04:41+00:00"
   },
   "signals": [
     {
       "signal_key": "availability_index.a100",
-      "value": 7.03125,
+      "value": 8.59375,
       "tag": "fact",
       "history_sufficient": true,
       "direction": "flat",
@@ -21,7 +21,7 @@
     },
     {
       "signal_key": "availability_index.b200",
-      "value": 6.740717120181406,
+      "value": 7.856788548752835,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -53,7 +53,7 @@
     },
     {
       "signal_key": "availability_index.h100",
-      "value": 27.8762597815606,
+      "value": 25.9231347815606,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -61,7 +61,7 @@
     },
     {
       "signal_key": "availability_index.h200",
-      "value": 47.40750978156059,
+      "value": 39.5950097815606,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",

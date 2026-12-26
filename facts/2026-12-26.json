@@ -1,6 +1,6 @@
 {
  "as_of": "2026-12-26",
- "generated_at": "2026-12-26T05:04:19",
+ "generated_at": "2026-12-26T10:58:03",
  "windows_days": [
   7,
   28,
@@ -10,7 +10,7 @@
   "first_day": "2026-08-06",
   "days_collected_last_7": 7,
   "days_collected_last_28": 28,
-  "providers_reporting_today": 7,
+  "providers_reporting_today": 8,
   "providers_configured": 9
  },
  "state": {
@@ -132,14 +132,14 @@
    "tag": "proxy",
    "meaning_he": "עולה = קיבולת נדירה יותר",
    "trend": {
-    "now": 58.4,
+    "now": 51.3,
     "date": "2026-12-26",
     "d7": 35.1,
-    "chg7_pct": 66.3,
+    "chg7_pct": 46.0,
     "d28": 93.0,
-    "chg28_pct": -37.2,
+    "chg28_pct": -44.8,
     "d84": 61.0,
-    "chg84_pct": -4.2
+    "chg84_pct": -15.9
    }
   },
   {
@@ -585,7 +585,7 @@
    "sku": "A100",
    "leg": "ondemand",
    "now": 4.02,
-   "date": "2026-12-25",
+   "date": "2026-12-26",
    "d28": 4.02,
    "chg28_pct": 0.0
   },
@@ -595,7 +595,7 @@
    "sku": "A100",
    "leg": "spot",
    "now": 0.96,
-   "date": "2026-12-25",
+   "date": "2026-12-26",
    "d28": 0.96,
    "chg28_pct": 0.0
   },
@@ -624,10 +624,10 @@
    "tier": "marketplace",
    "sku": "A100",
    "leg": "ondemand",
-   "now": 0.73,
+   "now": 0.72,
    "date": "2026-12-26",
    "d28": 0.84,
-   "chg28_pct": -12.9
+   "chg28_pct": -14.3
   },
   {
    "provider": "aws",
@@ -744,10 +744,10 @@
    "tier": "marketplace",
    "sku": "B200",
    "leg": "ondemand",
-   "now": 7.5,
+   "now": 7.58,
    "date": "2026-12-26",
    "d28": 8.75,
-   "chg28_pct": -14.3
+   "chg28_pct": -13.4
   },
   {
    "provider": "aws",
@@ -885,7 +885,7 @@
    "sku": "H100",
    "leg": "ondemand",
    "now": 11.61,
-   "date": "2026-12-25",
+   "date": "2026-12-26",
    "d28": 11.61,
    "chg28_pct": 0.0
   },
@@ -895,7 +895,7 @@
    "sku": "H100",
    "leg": "spot",
    "now": 2.15,
-   "date": "2026-12-25",
+   "date": "2026-12-26",
    "d28": 2.15,
    "chg28_pct": 0.0
   },
@@ -1007,7 +1007,7 @@
    "now": 2.54,
    "date": "2026-12-26",
    "d28": 2.29,
-   "chg28_pct": 10.8
+   "chg28_pct": 10.7
   },
   {
    "provider": "aws",
@@ -1114,10 +1114,10 @@
    "tier": "marketplace",
    "sku": "H200",
    "leg": "ondemand",
-   "now": 3.79,
+   "now": 3.74,
    "date": "2026-12-26",
    "d28": 4.2,
-   "chg28_pct": -9.8
+   "chg28_pct": -11.0
   }
  ],
  "nebius_spot_regions": [
@@ -1349,9 +1349,7 @@
   "error": [
    "crusoe: לא החזיר מחירים 24 ימים (האחרון ב-2026-12-02) — העמוד נקרא אך אף מחיר לא הותאם."
   ],
-  "warning": [
-   "azure: לא החזיר מחירים 1 ימים (האחרון ב-2026-12-25) — HTTPStatusError: Client error '429 Too Many Requests' for url 'https://prices.azure.com/api/retail/prices?%24filter=serviceName+eq+%27Virtual+Machines%27+and+armRegionName+eq+%27eastus%27+and+contains%28armSkuName%2C%27ND96%27%29&currencyCode=USD'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429."
-  ],
+  "warning": [],
   "info": []
  },
  "providers": [
@@ -1397,7 +1395,7 @@
   },
   {
    "provider": "azure",
-   "days_since_ok": 1,
+   "days_since_ok": 0,
    "days_since_price_change": 115
   }
  ],

@@ -1,19 +1,19 @@
 {
-  "as_of": "2026-12-26",
-  "generated_at": "2026-12-26T22:52:43",
+  "as_of": "2026-12-27",
+  "generated_at": "2026-12-27T05:04:24",
   "state": {
-    "date": "2026-12-26",
+    "date": "2026-12-27",
     "candidate": "NO_PATTERN",
     "confirmed": null,
-    "days_in_state": 6,
+    "days_in_state": 7,
     "confidence": 0.0,
-    "axes": "{\"availability\": {\"date\": \"2026-12-26\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 51.276282772345766}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"flat\", \"index_date\": \"2026-12-26\", \"latest\": 4.580592780493027, \"latest_date\": \"2026-12-26\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 127, \"pct_change\": 0.0, \"prior\": 4.580592780493027, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": -0.46777652226209604}, \"tokens\": {\"date\": \"2026-12-26\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"token_volume_normalized\", \"usable\": true, \"value\": 5423107075559.0}}",
-    "computed_at": "2026-12-26T20:52:43+00:00"
+    "axes": "{\"availability\": {\"date\": \"2026-12-27\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"availability_index.h100\", \"usable\": true, \"value\": 56.0436958874459}, \"price\": {\"basis\": \"chained neocloud on-demand index\", \"direction\": \"flat\", \"index_date\": \"2026-12-27\", \"latest\": 4.580592780493027, \"latest_date\": \"2026-12-27\", \"linked\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"n_history\": 128, \"pct_change\": 0.0, \"prior\": 4.580592780493027, \"providers\": [\"coreweave\", \"lambda\", \"nebius\", \"runpod\", \"together\"], \"reason\": \"\", \"usable\": true, \"z\": -0.46524407060861667}, \"tokens\": {\"date\": \"2026-12-27\", \"direction\": \"flat\", \"reason\": \"\", \"signal\": \"token_volume_normalized\", \"usable\": true, \"value\": 5458803165932.0}}",
+    "computed_at": "2026-12-27T03:04:24+00:00"
   },
   "signals": [
     {
       "signal_key": "availability_index.a100",
-      "value": 3.8461538461538396,
+      "value": 0.7575757575757507,
       "tag": "fact",
       "history_sufficient": true,
       "direction": "flat",
@@ -21,7 +21,7 @@
     },
     {
       "signal_key": "availability_index.b200",
-      "value": 8.968590464653461,
+      "value": 4.636769480519476,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -53,7 +53,7 @@
     },
     {
       "signal_key": "availability_index.h100",
-      "value": 51.276282772345766,
+      "value": 56.0436958874459,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -61,7 +61,7 @@
     },
     {
       "signal_key": "availability_index.h200",
-      "value": 32.04551354157653,
+      "value": 22.493912337662334,
       "tag": "proxy",
       "history_sufficient": true,
       "direction": "flat",
@@ -77,10 +77,10 @@
     },
     {
       "signal_key": "implied_token_revenue",
-      "value": 8794207.363294117,
+      "value": 7817147.419375234,
       "tag": "estimate",
       "history_sufficient": true,
-      "direction": "flat",
+      "direction": "down",
       "note": "list price times served volume; a floor on real spend, since enterprise contracts are not visible here"
     },
     {
@@ -165,15 +165,15 @@
     },
     {
       "signal_key": "token_price_weighted",
-      "value": 1.8249909994092475,
+      "value": 1.610201010674077,
       "tag": "estimate",
       "history_sufficient": true,
-      "direction": "flat",
+      "direction": "down",
       "note": "revenue divided by the volume it covers: the average list price of a served output token, in USD per million"
     },
     {
       "signal_key": "token_volume_normalized",
-      "value": 5423107075559.0,
+      "value": 5458803165932.0,
       "tag": "fact",
       "history_sufficient": true,
       "direction": "flat",

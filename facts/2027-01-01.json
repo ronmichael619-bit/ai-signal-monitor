@@ -1,6 +1,6 @@
 {
  "as_of": "2027-01-01",
- "generated_at": "2027-01-01T11:55:04",
+ "generated_at": "2027-01-01T23:23:19",
  "windows_days": [
   7,
   28,
@@ -132,14 +132,14 @@
    "tag": "proxy",
    "meaning_he": "עולה = קיבולת נדירה יותר",
    "trend": {
-    "now": 32.4,
+    "now": 39.4,
     "date": "2027-01-01",
     "d7": 26.9,
-    "chg7_pct": 20.4,
+    "chg7_pct": 46.6,
     "d28": 54.3,
-    "chg28_pct": -40.3,
+    "chg28_pct": -27.4,
     "d84": 84.5,
-    "chg84_pct": -61.7
+    "chg84_pct": -53.4
    }
   },
   {
@@ -552,10 +552,10 @@
    "tier": "marketplace",
    "sku": "A100",
    "leg": "ondemand",
-   "now": 0.82,
+   "now": 0.84,
    "date": "2027-01-01",
    "d28": 0.8,
-   "chg28_pct": 2.0
+   "chg28_pct": 5.3
   },
   {
    "provider": "aws",
@@ -932,10 +932,10 @@
    "tier": "marketplace",
    "sku": "H100",
    "leg": "ondemand",
-   "now": 2.4,
+   "now": 2.43,
    "date": "2027-01-01",
    "d28": 3.2,
-   "chg28_pct": -25.0
+   "chg28_pct": -24.0
   },
   {
    "provider": "aws",
@@ -1042,10 +1042,10 @@
    "tier": "marketplace",
    "sku": "H200",
    "leg": "ondemand",
-   "now": 3.69,
+   "now": 3.64,
    "date": "2027-01-01",
    "d28": 4.61,
-   "chg28_pct": -20.0
+   "chg28_pct": -20.9
   }
  ],
  "nebius_spot_regions": [
